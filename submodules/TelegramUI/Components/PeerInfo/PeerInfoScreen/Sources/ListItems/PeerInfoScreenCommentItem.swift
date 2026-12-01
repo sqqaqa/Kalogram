@@ -13,11 +13,11 @@ final class PeerInfoScreenCommentItem: PeerInfoScreenItem {
     enum Icon {
         case managedBot
     }
-    
+
     enum LinkAction {
         case tap(String)
     }
-    
+
     let id: AnyHashable
     let icon: Icon?
     let text: String
@@ -25,7 +25,7 @@ final class PeerInfoScreenCommentItem: PeerInfoScreenItem {
     let attributedPrefix: NSAttributedString?
     let useAccentLinkColor: Bool
     let linkAction: ((LinkAction) -> Void)?
-    
+
     init(id: AnyHashable, icon: Icon? = nil, text: String, entities: [MessageTextEntity]? = nil, attributedPrefix: NSAttributedString? = nil, useAccentLinkColor: Bool = true, linkAction: ((LinkAction) -> Void)? = nil) {
         self.id = id
         self.icon = icon
@@ -35,7 +35,7 @@ final class PeerInfoScreenCommentItem: PeerInfoScreenItem {
         self.useAccentLinkColor = useAccentLinkColor
         self.linkAction = linkAction
     }
-    
+
     func node() -> PeerInfoScreenItemNode {
         return PeerInfoScreenCommentItemNode()
     }
@@ -46,29 +46,29 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
     private let textNode: ImmediateTextNodeWithEntities
     private var linkHighlightingNode: LinkHighlightingNode?
     private let activateArea: AccessibilityAreaNode
-    
+
     private var item: PeerInfoScreenCommentItem?
     private var presentationData: PresentationData?
-    
+
     private var chevronImage: UIImage?
-    
+
     override init() {
         self.textNode = ImmediateTextNodeWithEntities()
         self.textNode.displaysAsynchronously = false
         self.textNode.isUserInteractionEnabled = false
-        
+
         self.activateArea = AccessibilityAreaNode()
         self.activateArea.accessibilityTraits = .staticText
-        
+
         super.init()
-        
+
         self.addSubnode(self.textNode)
         self.addSubnode(self.activateArea)
     }
-    
+
     override func didLoad() {
         super.didLoad()
-        
+
         let recognizer = TapLongTapOrDoubleTapGestureRecognizer(target: self, action: #selector(self.tapLongTapOrDoubleTapGesture(_:)))
         recognizer.tapActionAtPoint = { _ in
             return .waitForSingleTap
@@ -80,20 +80,20 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
         }
         self.view.addGestureRecognizer(recognizer)
     }
-    
+
     override func update(context: AccountContext, width: CGFloat, safeInsets: UIEdgeInsets, presentationData: PresentationData, item: PeerInfoScreenItem, topItem: PeerInfoScreenItem?, bottomItem: PeerInfoScreenItem?, hasCorners: Bool, transition: ContainedViewLayoutTransition) -> CGFloat {
         guard let item = item as? PeerInfoScreenCommentItem else {
             return 10.0
         }
-        
+
         let themeUpdated = self.presentationData?.theme !== presentationData.theme
         self.item = item
         self.presentationData = presentationData
-        
+
         let sideInset: CGFloat = 16.0 + safeInsets.left
         let sideInsetRight: CGFloat = 16.0 + safeInsets.right
         let verticalInset: CGFloat = 7.0
-        
+
         self.textNode.maximumNumberOfLines = 0
         self.textNode.arguments = TextNodeWithEntities.Arguments(
             context: context,
@@ -102,13 +102,13 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
             placeholderColor: presentationData.theme.list.mediaPlaceholderColor,
             attemptSynchronous: false
         )
-        
+
         let textFont = Font.regular(presentationData.listsFontSize.itemListBaseHeaderFontSize)
-        let textColor = presentationData.theme.list.freeTextColor
-        
+        let textColor = self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.82) : presentationData.theme.list.freeTextColor
+
         var text = item.text
         text = text.replacingOccurrences(of: " >]", with: "\u{00A0}>]")
-        
+
         let attributedText: NSMutableAttributedString
         var hasAppliedAttributedPrefix = false
         if let entities = item.entities {
@@ -143,7 +143,7 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
                 return (TelegramTextAttributes.URL, contents)
             })).mutableCopy() as! NSMutableAttributedString
         }
-        
+
         if let attributedPrefix = item.attributedPrefix {
             if hasAppliedAttributedPrefix {
                 attributedPrefix.enumerateAttributes(in: NSRange(location: 0, length: attributedPrefix.length), options: []) { attributes, range, _ in
@@ -155,10 +155,10 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
             attributedText.addAttribute(NSAttributedString.Key.font, value: textFont, range: NSRange(location: 0, length: attributedPrefix.length))
             attributedText.addAttribute(NSAttributedString.Key.foregroundColor, value: textColor, range: NSRange(location: 0, length: attributedPrefix.length))
         }
-        
+
         if let _ = item.text.range(of: ">]"), let range = attributedText.string.range(of: ">") {
             if themeUpdated || self.chevronImage == nil {
-                self.chevronImage = generateTintedImage(image: UIImage(bundleImageName: "Contact List/SubtitleArrow"), color: presentationData.theme.list.itemAccentColor)
+                self.chevronImage = generateTintedImage(image: UIImage(bundleImageName: "Contact List/SubtitleArrow"), color: self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.78) : presentationData.theme.list.itemAccentColor)
             }
             if let chevronImage = self.chevronImage {
                 attributedText.addAttribute(.attachment, value: chevronImage, range: NSRange(range, in: attributedText.string))
@@ -169,11 +169,11 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
         self.textNode.visibility = true
         self.textNode.lineSpacing = 0.12
         self.activateArea.accessibilityLabel = attributedText.string
-        
+
         var leftTextInset: CGFloat = 0.0
         if let icon = item.icon {
             leftTextInset += 18.0
-            
+
             let iconView: UIImageView
             if let current = self.iconView {
                 iconView = current
@@ -182,7 +182,7 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
                 self.iconView = iconView
                 self.view.addSubview(iconView)
             }
-            
+
             if iconView.image == nil {
                 switch icon {
                 case .managedBot:
@@ -190,7 +190,7 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
                 }
             }
             iconView.tintColor = presentationData.theme.list.freeTextColor
-            
+
             if let image = iconView.image {
                 iconView.frame = CGRect(origin: CGPoint(x: sideInset, y: verticalInset + 1.0), size: image.size)
             }
@@ -200,24 +200,24 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
                 iconView.removeFromSuperview()
             }
         }
-        
+
         let textSize = self.textNode.updateLayout(CGSize(width: width - sideInset - sideInsetRight - leftTextInset, height: .greatestFiniteMagnitude))
-        
+
         let textFrame = CGRect(origin: CGPoint(x: sideInset + leftTextInset, y: verticalInset), size: textSize)
-        
+
         let height = textSize.height + verticalInset * 2.0
-        
+
         if self.textNode.frame.size != textFrame.size {
             self.textNode.frame = textFrame
         } else {
             transition.updateFrame(node: self.textNode, frame: textFrame)
         }
-        
+
         self.activateArea.frame = CGRect(origin: CGPoint(x: safeInsets.left, y: 0.0), size: CGSize(width: width - safeInsets.left - safeInsets.right, height: height))
-        
+
         return height
     }
-    
+
     @objc private func tapLongTapOrDoubleTapGesture(_ recognizer: TapLongTapOrDoubleTapGestureRecognizer) {
         switch recognizer.state {
             case .ended:
@@ -240,7 +240,7 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
                 break
         }
     }
-    
+
     private func updateTouchesAtPoint(_ point: CGPoint?) {
         if let item = self.item, let presentationData = self.presentationData {
             var rects: [CGRect]?
@@ -262,7 +262,7 @@ private final class PeerInfoScreenCommentItemNode: PeerInfoScreenItemNode {
                     }
                 }
             }
-            
+
             if let rects = rects {
                 let linkHighlightingNode: LinkHighlightingNode
                 if let current = self.linkHighlightingNode {

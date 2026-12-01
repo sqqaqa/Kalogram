@@ -28,9 +28,29 @@ public enum WGAppearanceSettings {
     /// Share of the upstream maximum bubble width, %.
     public static let bubbleWidth = WGSetting<Double>("appearance.bubbles.width", default: 100.0)
     public static let bubbleBackgroundOpacity = WGSetting<Double>("appearance.bubbles.backgroundOpacity", default: 100.0)
+    public static let bubbleIncomingBackgroundOpacity = WGSetting<Double>("appearance.bubbles.backgroundOpacity.incoming", default: 100.0)
+    public static let bubbleOutgoingBackgroundOpacity = WGSetting<Double>("appearance.bubbles.backgroundOpacity.outgoing", default: 100.0)
     public static let bubbleOutlineOpacity = WGSetting<Double>("appearance.bubbles.outlineOpacity", default: 0.0)
     public static let bubbleHideTails = WGSetting<Bool>("appearance.bubbles.hideTails", default: false)
-
+    // MARK: Bubble Neon Glow
+    public static let bubbleGlowEnabled = WGSetting<Bool>("appearance.bubbles.glow.enabled", default: true)
+    public static let bubbleGlowIncoming = WGSetting<Bool>("appearance.bubbles.glow.incoming", default: true)
+    public static let bubbleGlowOutgoing = WGSetting<Bool>("appearance.bubbles.glow.outgoing", default: true)
+    public static let bubbleGlowIntensity = WGSetting<Double>("appearance.bubbles.glow.intensity", default: 70.0)
+    public static let bubbleGlowIncomingIntensity = WGSetting<Double>("appearance.bubbles.glow.incomingIntensity", default: 70.0)
+    public static let bubbleGlowOutgoingIntensity = WGSetting<Double>("appearance.bubbles.glow.outgoingIntensity", default: 70.0)
+    public static let bubbleGlowIncomingColor = WGSetting<String>("appearance.bubbles.glow.incomingColor", default: "19C7FF")
+    public static let bubbleGlowOutgoingColor = WGSetting<String>("appearance.bubbles.glow.outgoingColor", default: "A64DFF")
+    // MARK: Bubble Liquid Glass
+    public static let bubbleGlassEnabled = WGSetting<Bool>("appearance.bubbles.glass.enabled", default: true)
+    public static let bubbleGlassIncoming = WGSetting<Bool>("appearance.bubbles.glass.incoming", default: true)
+    public static let bubbleGlassOutgoing = WGSetting<Bool>("appearance.bubbles.glass.outgoing", default: true)
+    public static let bubbleGlassIntensity = WGSetting<Double>("appearance.bubbles.glass.intensity", default: 45.0)
+
+    public static let bubbleGlassIncomingOpacity = WGSetting<Double>("appearance.bubbles.glass.incomingOpacity", default: 100.0)
+    public static let bubbleGlassOutgoingOpacity = WGSetting<Double>("appearance.bubbles.glass.outgoingOpacity", default: 100.0)
+    public static let bubbleGlassIncomingTint = WGSetting<Double>("appearance.bubbles.glass.incomingTint", default: 190.0)
+    public static let bubbleGlassOutgoingTint = WGSetting<Double>("appearance.bubbles.glass.outgoingTint", default: 270.0)
     // MARK: Checkmarks ("" = the theme's color)
 
     public static let readCheckColor = WGSetting<String>("appearance.checkmarks.readColor", default: "")
@@ -123,6 +143,7 @@ public enum WGAppearanceSettings {
     public static let profileHideDescription = WGSetting<Bool>("appearance.profile.hideDescription", default: false)
     public static let profileHideShareButton = WGSetting<Bool>("appearance.profile.hideShareButton", default: false)
     public static let profileHideStarRating = WGSetting<Bool>("appearance.profile.hideStarRating", default: false)
+    public static let profileNeonGlow = WGSetting<Bool>("appearance.profile.neonGlow", default: true)
 
     /// Touches every declaration so the registry knows them before export, search and migrations.
     public static func declare() {
@@ -134,8 +155,26 @@ public enum WGAppearanceSettings {
         let _ = WGAppearanceSettings.bubblePadding
         let _ = WGAppearanceSettings.bubbleWidth
         let _ = WGAppearanceSettings.bubbleBackgroundOpacity
+        let _ = WGAppearanceSettings.bubbleIncomingBackgroundOpacity
+        let _ = WGAppearanceSettings.bubbleOutgoingBackgroundOpacity
         let _ = WGAppearanceSettings.bubbleOutlineOpacity
         let _ = WGAppearanceSettings.bubbleHideTails
+        let _ = WGAppearanceSettings.bubbleGlowEnabled
+        let _ = WGAppearanceSettings.bubbleGlowIncoming
+        let _ = WGAppearanceSettings.bubbleGlowOutgoing
+        let _ = WGAppearanceSettings.bubbleGlowIntensity
+        let _ = WGAppearanceSettings.bubbleGlowIncomingIntensity
+        let _ = WGAppearanceSettings.bubbleGlowOutgoingIntensity
+        let _ = WGAppearanceSettings.bubbleGlowIncomingColor
+        let _ = WGAppearanceSettings.bubbleGlowOutgoingColor
+        let _ = WGAppearanceSettings.bubbleGlassEnabled
+        let _ = WGAppearanceSettings.bubbleGlassIncoming
+        let _ = WGAppearanceSettings.bubbleGlassOutgoing
+        let _ = WGAppearanceSettings.bubbleGlassIntensity
+        let _ = WGAppearanceSettings.bubbleGlassIncomingOpacity
+        let _ = WGAppearanceSettings.bubbleGlassOutgoingOpacity
+        let _ = WGAppearanceSettings.bubbleGlassIncomingTint
+        let _ = WGAppearanceSettings.bubbleGlassOutgoingTint
         let _ = WGAppearanceSettings.readCheckColor
         let _ = WGAppearanceSettings.unreadCheckColor
         let _ = WGAppearanceSettings.unreadCheckSameAsRead
@@ -185,6 +224,7 @@ public enum WGAppearanceSettings {
         let _ = WGAppearanceSettings.profileHideDescription
         let _ = WGAppearanceSettings.profileHideShareButton
         let _ = WGAppearanceSettings.profileHideStarRating
+        let _ = WGAppearanceSettings.profileNeonGlow
     }
 }
 

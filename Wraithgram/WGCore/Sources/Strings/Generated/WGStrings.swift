@@ -772,6 +772,86 @@ public enum WGStrings {
                 return WGLocalization.shared.string("appearance.bubbles.footer")
             }
 
+            /// Liquid Glass
+            public static var glass: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glass")
+            }
+
+            /// Incoming glass
+            public static var glassIncoming: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glassIncoming")
+            }
+
+            /// Incoming glass opacity
+            public static var glassIncomingOpacity: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glassIncomingOpacity")
+            }
+
+            /// Incoming glass tint
+            public static var glassIncomingTint: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glassIncomingTint")
+            }
+
+            /// Glass intensity
+            public static var glassIntensity: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glassIntensity")
+            }
+
+            /// Outgoing glass
+            public static var glassOutgoing: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glassOutgoing")
+            }
+
+            /// Outgoing glass opacity
+            public static var glassOutgoingOpacity: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glassOutgoingOpacity")
+            }
+
+            /// Outgoing glass tint
+            public static var glassOutgoingTint: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glassOutgoingTint")
+            }
+
+            /// Neon Glow
+            public static var glow: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glow")
+            }
+
+            /// Incoming glow
+            public static var glowIncoming: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glowIncoming")
+            }
+
+            /// Incoming glow color
+            public static var glowIncomingColor: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glowIncomingColor")
+            }
+
+            /// Incoming glow intensity
+            public static var glowIncomingIntensity: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glowIncomingIntensity")
+            }
+
+            /// Glow intensity
+            public static var glowIntensity: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glowIntensity")
+            }
+
+            /// Outgoing glow
+            public static var glowOutgoing: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glowOutgoing")
+            }
+
+            /// Outgoing glow color
+            public static var glowOutgoingColor: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glowOutgoingColor")
+            }
+
+            /// Outgoing glow intensity
+            public static var glowOutgoingIntensity: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.glowOutgoingIntensity")
+            }
+
             /// Bubbles
             public static var header: Swift.String {
                 return WGLocalization.shared.string("appearance.bubbles.header")
@@ -787,6 +867,11 @@ public enum WGStrings {
                 return WGLocalization.shared.string("appearance.bubbles.hideTailsInfo")
             }
 
+            /// Incoming fill opacity
+            public static var incomingOpacity: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.incomingOpacity")
+            }
+
             /// Incoming corners
             public static var incomingRadius: Swift.String {
                 return WGLocalization.shared.string("appearance.bubbles.incomingRadius")
@@ -795,6 +880,11 @@ public enum WGStrings {
             /// bubbles messages corners radius tail
             public static var keywords: Swift.String {
                 return WGLocalization.shared.string("appearance.bubbles.keywords")
+            }
+
+            /// Outgoing fill opacity
+            public static var outgoingOpacity: Swift.String {
+                return WGLocalization.shared.string("appearance.bubbles.outgoingOpacity")
             }
 
             /// Outgoing corners

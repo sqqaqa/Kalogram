@@ -44,6 +44,7 @@ public final class PeerInfoNavigationItems {
     private var resources: PeerInfoNavigationItemResources?
     private var items: [PeerInfoHeaderNavigationButtonKey: UIBarButtonItem] = [:]
     private var appliedSet: PeerInfoNavigationButtonSet?
+    private var settingsGlassEnabled = false
 
     public init(slotNode: ASDisplayNode) {
         self.slotNode = slotNode
@@ -58,7 +59,8 @@ public final class PeerInfoNavigationItems {
         return self.items[peerInfoNavigationKeyUsesSlot(key) ? .moreSearchSort : key]
     }
 
-    public func apply(_ set: PeerInfoNavigationButtonSet, resources: PeerInfoNavigationItemResources, to navigationItem: UINavigationItem, animated: Bool) {
+    public func apply(_ set: PeerInfoNavigationButtonSet, resources: PeerInfoNavigationItemResources, to navigationItem: UINavigationItem, animated: Bool, settingsGlassEnabled: Bool = false) {
+        self.settingsGlassEnabled = settingsGlassEnabled
         var animated = animated
         if self.resources != resources {
             // New strings or theme images: new items, without animation. The slot item stays: it hosts the same node,
@@ -131,6 +133,34 @@ public final class PeerInfoNavigationItems {
         return item
     }
 
+    private func glassItem(title: String?, image: UIImage?, label: String, key: PeerInfoHeaderNavigationButtonKey) -> UIBarButtonItem {
+        let button = UIButton(type: .system)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.setTitle(title, for: .normal)
+        button.setImage(image?.withRenderingMode(.alwaysTemplate), for: .normal)
+        button.tintColor = .white
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = UIFont.systemFont(ofSize: 15.0, weight: .semibold)
+        button.backgroundColor = UIColor.white.withAlphaComponent(0.075)
+        button.layer.cornerRadius = title == nil ? 18.0 : 17.0
+        button.layer.cornerCurve = .continuous
+        button.layer.borderWidth = 1.0
+        button.layer.borderColor = UIColor.white.withAlphaComponent(0.13).cgColor
+        button.accessibilityLabel = label
+        button.accessibilityTraits = .button
+
+        let size: CGFloat = title == nil ? 36.0 : 88.0
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: title == nil ? size : size),
+            button.heightAnchor.constraint(equalToConstant: 36.0)
+        ])
+
+        button.addAction(UIAction { [weak self] _ in
+            self?.performAction?(key)
+        }, for: .touchUpInside)
+
+        return UIBarButtonItem(customView: button)
+    }
     private func imageItem(_ image: UIImage?, label: String) -> UIBarButtonItem {
         let item = UIBarButtonItem(image: image?.withRenderingMode(.alwaysTemplate), style: .plain, target: nil, action: nil)
         item.accessibilityLabel = label

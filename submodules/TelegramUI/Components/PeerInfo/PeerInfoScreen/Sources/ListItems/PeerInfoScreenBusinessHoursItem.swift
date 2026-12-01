@@ -16,20 +16,20 @@ import AccountContext
 
 func businessHoursTextToCopy(businessHours: TelegramBusinessHours, presentationData: PresentationData, displayLocalTimezone: Bool) -> String {
     var text = ""
-    
+
     let cachedDays = businessHours.splitIntoWeekDays()
-    
+
     var timezoneOffsetMinutes: Int = 0
     if displayLocalTimezone {
         var currentCalendar = Calendar(identifier: .gregorian)
         currentCalendar.timeZone = TimeZone(identifier: businessHours.timezoneId) ?? TimeZone.current
-        
+
         let currentTimezone = TimeZone.current
         timezoneOffsetMinutes = (currentTimezone.secondsFromGMT() - currentCalendar.timeZone.secondsFromGMT()) / 60
     }
-    
+
     let businessDays: [TelegramBusinessHours.WeekDay] = cachedDays
-    
+
     for i in 0 ..< businessDays.count {
         let dayTitleValue: String
         switch i {
@@ -50,15 +50,15 @@ func businessHoursTextToCopy(businessHours: TelegramBusinessHours, presentationD
         default:
             dayTitleValue = " "
         }
-        
+
         let businessHoursText = dayBusinessHoursText(presentationData: presentationData, day: businessDays[i], offsetMinutes: timezoneOffsetMinutes, formatAsPlainText: true)
-        
+
         if !text.isEmpty {
             text.append("\n")
         }
         text.append("\(dayTitleValue): \(businessHoursText)")
     }
-    
+
     return text
 }
 
@@ -77,11 +77,11 @@ private func dayBusinessHoursText(presentationData: PresentationData, day: Teleg
             }
             return value % (24 * 60)
         }
-        
+
         var resultText: String = ""
         for range in intervals {
             let range = TelegramBusinessHours.WorkingTimeInterval(startMinute: range.startMinute + offsetMinutes, endMinute: range.endMinute + offsetMinutes)
-            
+
             if !resultText.isEmpty {
                 if formatAsPlainText {
                     resultText.append(", ")
@@ -99,7 +99,7 @@ private func dayBusinessHoursText(presentationData: PresentationData, day: Teleg
         }
         businessHoursText += resultText
     }
-    
+
     return businessHoursText
 }
 
@@ -110,7 +110,7 @@ final class PeerInfoScreenBusinessHoursItem: PeerInfoScreenItem {
     let requestLayout: (Bool) -> Void
     let longTapAction: ((ASDisplayNode, String) -> Void)?
     let contextAction: ((ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
-    
+
     init(
         id: AnyHashable,
         label: String,
@@ -126,7 +126,7 @@ final class PeerInfoScreenBusinessHoursItem: PeerInfoScreenItem {
         self.longTapAction = longTapAction
         self.contextAction = contextAction
     }
-    
+
     func node() -> PeerInfoScreenItemNode {
         return PeerInfoScreenBusinessHoursItemNode()
     }
@@ -135,12 +135,12 @@ final class PeerInfoScreenBusinessHoursItem: PeerInfoScreenItem {
 private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode {
     private let containerNode: ContextControllerSourceNode
     private let contextSourceNode: ContextExtractedContentContainingNode
-    
+
     private let extractedBackgroundImageNode: ASImageNode
-    
+
     private var extractedRect: CGRect?
     private var nonExtractedRect: CGRect?
-    
+
     private let maskNode: ASImageNode
     private let labelNode: ImmediateTextNode
     private let currentStatusText = ComponentView<Empty>()
@@ -149,63 +149,63 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
     private var dayTitles: [ComponentView<Empty>] = []
     private var dayValues: [ComponentView<Empty>] = []
     private let arrowIcon = ComponentView<Empty>()
-    
+
     private let bottomSeparatorNode: ASDisplayNode
-    
+
     private let activateArea: AccessibilityAreaNode
-    
+
     private var item: PeerInfoScreenBusinessHoursItem?
     private var presentationData: PresentationData?
     private var theme: PresentationTheme?
-    
+
     private var currentTimezone: TimeZone
     private var displayLocalTimezone: Bool = false
     private var cachedDays: [TelegramBusinessHours.WeekDay] = []
     private var cachedWeekMinuteSet = IndexSet()
-    
+
     private var isExpanded: Bool = false
-    
+
     override init() {
         self.contextSourceNode = ContextExtractedContentContainingNode()
         self.containerNode = ContextControllerSourceNode()
-        
+
         self.extractedBackgroundImageNode = ASImageNode()
         self.extractedBackgroundImageNode.displaysAsynchronously = false
         self.extractedBackgroundImageNode.alpha = 0.0
-        
+
         self.maskNode = ASImageNode()
         self.maskNode.isUserInteractionEnabled = false
-        
+
         self.labelNode = ImmediateTextNode()
         self.labelNode.displaysAsynchronously = false
         self.labelNode.isUserInteractionEnabled = false
-        
+
         self.bottomSeparatorNode = ASDisplayNode()
         self.bottomSeparatorNode.isLayerBacked = true
-        
+
         self.activateArea = AccessibilityAreaNode()
-        
+
         self.currentTimezone = TimeZone.current
-        
+
         super.init()
-        
+
         self.addSubnode(self.bottomSeparatorNode)
-        
+
         self.containerNode.addSubnode(self.contextSourceNode)
         self.containerNode.targetNodeForActivationProgress = self.contextSourceNode.contentNode
         self.addSubnode(self.containerNode)
-        
+
         self.addSubnode(self.maskNode)
-        
+
         self.contextSourceNode.contentNode.clipsToBounds = true
-        
+
         self.contextSourceNode.contentNode.addSubnode(self.extractedBackgroundImageNode)
         self.contextSourceNode.contentNode.addSubnode(self.labelNode)
-        
+
         self.addSubnode(self.activateArea)
-        
+
         self.containerNode.isGestureEnabled = false
-        
+
         self.containerNode.activated = { [weak self] gesture, _ in
             guard let strongSelf = self, let item = strongSelf.item, let contextAction = item.contextAction else {
                 gesture.cancel()
@@ -213,21 +213,21 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
             }
             contextAction(strongSelf.contextSourceNode, gesture, nil)
         }
-        
+
         self.contextSourceNode.willUpdateIsExtractedToContextPreview = { [weak self] isExtracted, transition in
             guard let strongSelf = self, let theme = strongSelf.theme else {
                 return
             }
-            
+
             if isExtracted {
                 strongSelf.extractedBackgroundImageNode.image = generateStretchableFilledCircleImage(diameter: 52.0, color: theme.list.plainBackgroundColor)
             }
-            
+
             if let extractedRect = strongSelf.extractedRect, let nonExtractedRect = strongSelf.nonExtractedRect {
                 let rect = isExtracted ? extractedRect : nonExtractedRect
                 transition.updateFrame(node: strongSelf.extractedBackgroundImageNode, frame: rect)
             }
-            
+
             transition.updateAlpha(node: strongSelf.extractedBackgroundImageNode, alpha: isExtracted ? 1.0 : 0.0, completion: { _ in
                 if !isExtracted {
                     self?.extractedBackgroundImageNode.image = nil
@@ -235,16 +235,16 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
             })
         }
     }
-    
+
     override func didLoad() {
         super.didLoad()
-        
+
         let recognizer = TapLongTapOrDoubleTapGestureRecognizer(target: self, action: #selector(self.tapLongTapOrDoubleTapGesture(_:)))
         recognizer.tapActionAtPoint = { [weak self] _ in
             guard let self, let item = self.item else {
                 return .keepWithSingleTap
             }
-            
+
             if item.longTapAction != nil {
                 return .waitForSingleTap
             }
@@ -258,7 +258,7 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
         }
         self.view.addGestureRecognizer(recognizer)
     }
-    
+
     @objc private func tapLongTapOrDoubleTapGesture(_ recognizer: TapLongTapOrDoubleTapGestureRecognizer) {
         switch recognizer.state {
         case .ended:
@@ -279,12 +279,12 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
             break
         }
     }
-    
+
     override func update(context: AccountContext, width: CGFloat, safeInsets: UIEdgeInsets, presentationData: PresentationData, item: PeerInfoScreenItem, topItem: PeerInfoScreenItem?, bottomItem: PeerInfoScreenItem?, hasCorners: Bool, transition: ContainedViewLayoutTransition) -> CGFloat {
         guard let item = item as? PeerInfoScreenBusinessHoursItem else {
             return 10.0
         }
-        
+
         let businessDays: [TelegramBusinessHours.WeekDay]
         if self.item?.businessHours != item.businessHours {
             businessDays = item.businessHours.splitIntoWeekDays()
@@ -293,29 +293,31 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
         } else {
             businessDays = self.cachedDays
         }
-        
+
         self.item = item
         self.presentationData = presentationData
         self.theme = presentationData.theme
-        
+
         self.containerNode.isGestureEnabled = item.contextAction != nil
-                
+
         let sideInset: CGFloat = 16.0 + safeInsets.left
         let sideInsetRight: CGFloat = 16.0 + safeInsets.right
-        
-        self.bottomSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
-        
-        self.labelNode.attributedText = NSAttributedString(string: item.label, font: Font.regular(14.0), textColor: presentationData.theme.list.itemPrimaryTextColor)
-        
+
+        self.bottomSeparatorNode.backgroundColor = self.isSettingsGlassStyle
+            ? UIColor.white.withAlphaComponent(0.10)
+            : presentationData.theme.list.itemBlocksSeparatorColor
+
+        self.labelNode.attributedText = NSAttributedString(string: item.label, font: Font.regular(14.0), textColor: self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.88) : presentationData.theme.list.itemPrimaryTextColor)
+
         let labelSize = self.labelNode.updateLayout(CGSize(width: width - sideInset - sideInsetRight, height: .greatestFiniteMagnitude))
-        
+
         var topOffset = 15.0
         let labelFrame = CGRect(origin: CGPoint(x: sideInset, y: topOffset), size: labelSize)
         if labelSize.height > 0.0 {
             topOffset += labelSize.height
             topOffset += 3.0
         }
-        
+
         let arrowIconSize = self.arrowIcon.update(
             transition: .immediate,
             component: AnyComponent(BundleIconComponent(
@@ -335,7 +337,7 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
             transition.updateBounds(layer: arrowIconView.layer, bounds: CGRect(origin: CGPoint(), size: arrowIconFrame.size))
             transition.updateTransformRotation(view: arrowIconView, angle: self.isExpanded ? CGFloat.pi * 1.0 : CGFloat.pi * 0.0)
         }
-        
+
         var currentCalendar = Calendar(identifier: .gregorian)
         currentCalendar.timeZone = TimeZone(identifier: item.businessHours.timezoneId) ?? TimeZone.current
         let currentDate = Date()
@@ -345,21 +347,21 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
         } else {
             currentDayIndex -= 2
         }
-        
+
         let currentMinute = currentCalendar.component(.minute, from: currentDate)
         let currentHour = currentCalendar.component(.hour, from: currentDate)
         let currentWeekMinute = currentDayIndex * 24 * 60 + currentHour * 60 + currentMinute
-        
+
         var timezoneOffsetMinutes: Int = 0
         if self.displayLocalTimezone {
             timezoneOffsetMinutes = (self.currentTimezone.secondsFromGMT() - currentCalendar.timeZone.secondsFromGMT()) / 60
         }
-        
+
         let isOpen = self.cachedWeekMinuteSet.contains(currentWeekMinute)
         let openStatusText = isOpen ? presentationData.strings.PeerInfo_BusinessHours_StatusOpen : presentationData.strings.PeerInfo_BusinessHours_StatusClosed
-        
+
         var currentDayStatusText = currentDayIndex >= 0 && currentDayIndex < businessDays.count ? dayBusinessHoursText(presentationData: presentationData, day: businessDays[currentDayIndex], offsetMinutes: timezoneOffsetMinutes) : " "
-        
+
         if !isOpen {
             for range in self.cachedWeekMinuteSet.rangeView {
                 if range.lowerBound > currentWeekMinute {
@@ -371,7 +373,7 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                     } else {
                         let openDate = currentDate.addingTimeInterval(Double(openInMinutes * 60))
                         let openTimestamp = Int32(openDate.timeIntervalSince1970) + Int32(currentCalendar.timeZone.secondsFromGMT() - TimeZone.current.secondsFromGMT())
-                        
+
                         let dateText = humanReadableStringForTimestamp(strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, timestamp: openTimestamp, alwaysShowTime: true, allowYesterday: false, format: HumanReadableStringFormat(
                             dateFormatString: { value in
                                 let text = PresentationStrings.FormattedString(string: presentationData.strings.Chat_MessageSeenTimestamp_Date(value).string, ranges: [])
@@ -396,7 +398,7 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                 }
             }
         }
-        
+
         let currentStatusTextSize = self.currentStatusText.update(
             transition: .immediate,
             component: AnyComponent(MultilineTextComponent(
@@ -414,27 +416,27 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
             transition.updatePosition(layer: currentStatusTextView.layer, position: currentStatusTextFrame.origin)
             currentStatusTextView.bounds = CGRect(origin: CGPoint(), size: currentStatusTextFrame.size)
         }
-        
+
         let dayRightInset = sideInsetRight + 17.0
-        
+
         let currentDayTextSize = self.currentDayText.update(
             transition: .immediate,
             component: AnyComponent(MultilineTextComponent(
-                text: .plain(NSAttributedString(string: currentDayStatusText, font: Font.regular(15.0), textColor: presentationData.theme.list.itemSecondaryTextColor)),
+                text: .plain(NSAttributedString(string: currentDayStatusText, font: Font.regular(15.0), textColor: self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.65) : presentationData.theme.list.itemSecondaryTextColor)),
                 horizontalAlignment: .right,
                 maximumNumberOfLines: 0
             )),
             environment: {},
             containerSize: CGSize(width: width - sideInset - dayRightInset, height: 100.0)
         )
-        
+
         var hasTimezoneDependentEntries = false
         if item.businessHours.timezoneId != self.currentTimezone.identifier {
             var currentCalendar = Calendar(identifier: .gregorian)
             currentCalendar.timeZone = TimeZone(identifier: item.businessHours.timezoneId) ?? TimeZone.current
-            
+
             let timezoneOffsetMinutes = (self.currentTimezone.secondsFromGMT() - currentCalendar.timeZone.secondsFromGMT()) / 60
-            
+
             for i in 0 ..< businessDays.count {
                 let businessHoursTextLocal = dayBusinessHoursText(presentationData: presentationData, day: businessDays[i], offsetMinutes: 0)
                 let businessHoursTextOffset = dayBusinessHoursText(presentationData: presentationData, day: businessDays[i], offsetMinutes: timezoneOffsetMinutes)
@@ -444,7 +446,7 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                 }
             }
         }
-        
+
         var timezoneSwitchButtonSize: CGSize?
         if hasTimezoneDependentEntries {
             let timezoneSwitchButton: ComponentView<Empty>
@@ -478,7 +480,7 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                         }
                         self.displayLocalTimezone = !self.displayLocalTimezone
                         self.item?.requestLayout(false)
-                        
+
                         if !self.isExpanded {
                             self.isExpanded = true
                             self.item?.requestLayout(true)
@@ -497,12 +499,12 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                 timezoneSwitchButton.view?.removeFromSuperview()
             }
         }
-        
+
         let timezoneSwitchButtonSpacing: CGFloat = 3.0
         if timezoneSwitchButtonSize != nil {
             topOffset -= 20.0
         }
-        
+
         let currentDayTextFrame = CGRect(origin: CGPoint(x: width - dayRightInset - currentDayTextSize.width, y: topOffset), size: currentDayTextSize)
         if let currentDayTextView = self.currentDayText.view {
             if currentDayTextView.superview == nil {
@@ -512,12 +514,12 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
             transition.updatePosition(layer: currentDayTextView.layer, position: currentDayTextFrame.origin)
             currentDayTextView.bounds = CGRect(origin: CGPoint(), size: currentDayTextFrame.size)
         }
-        
+
         topOffset += max(currentStatusTextSize.height, currentDayTextSize.height)
-        
+
         if let timezoneSwitchButtonView = self.timezoneSwitchButton?.view, let timezoneSwitchButtonSize {
             topOffset += timezoneSwitchButtonSpacing
-            
+
             var timezoneSwitchButtonTransition = transition
             if timezoneSwitchButtonView.superview == nil {
                 timezoneSwitchButtonTransition = .immediate
@@ -525,23 +527,23 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
             }
             let timezoneSwitchButtonFrame = CGRect(origin: CGPoint(x: width - dayRightInset - timezoneSwitchButtonSize.width, y: topOffset), size: timezoneSwitchButtonSize)
             timezoneSwitchButtonTransition.updateFrame(view: timezoneSwitchButtonView, frame: timezoneSwitchButtonFrame)
-            
+
             topOffset += timezoneSwitchButtonSize.height
         }
-        
+
         let daySpacing: CGFloat = 15.0
-        
+
         var dayHeights: CGFloat = 0.0
-        
+
         for rawI in 0 ..< businessDays.count {
             if rawI == 0 {
                 //skip current day
                 continue
             }
             let i = (rawI + currentDayIndex) % businessDays.count
-            
+
             dayHeights += daySpacing
-            
+
             var dayTransition = transition
             let dayTitle: ComponentView<Empty>
             if self.dayTitles.count > i {
@@ -551,7 +553,7 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                 dayTitle = ComponentView()
                 self.dayTitles.append(dayTitle)
             }
-            
+
             let dayValue: ComponentView<Empty>
             if self.dayValues.count > i {
                 dayValue = self.dayValues[i]
@@ -559,7 +561,7 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                 dayValue = ComponentView()
                 self.dayValues.append(dayValue)
             }
-            
+
             let dayTitleValue: String
             switch i {
             case 0:
@@ -579,13 +581,13 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
             default:
                 dayTitleValue = " "
             }
-            
+
             let businessHoursText = dayBusinessHoursText(presentationData: presentationData, day: businessDays[i], offsetMinutes: timezoneOffsetMinutes)
-            
+
             let dayTitleSize = dayTitle.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
-                    text: .plain(NSAttributedString(string: dayTitleValue, font: Font.regular(15.0), textColor: presentationData.theme.list.itemPrimaryTextColor))
+                    text: .plain(NSAttributedString(string: dayTitleValue, font: Font.regular(15.0), textColor: self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.88) : presentationData.theme.list.itemPrimaryTextColor))
                 )),
                 environment: {},
                 containerSize: CGSize(width: width - sideInset - sideInsetRight, height: 100.0)
@@ -599,14 +601,14 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                 }
                 dayTransition.updatePosition(layer: dayTitleView.layer, position: dayTitleFrame.origin)
                 dayTitleView.bounds = CGRect(origin: CGPoint(), size: dayTitleFrame.size)
-                
+
                 transition.updateAlpha(layer: dayTitleView.layer, alpha: self.isExpanded ? 1.0 : 0.0)
             }
-            
+
             let dayValueSize = dayValue.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
-                    text: .plain(NSAttributedString(string: businessHoursText, font: Font.regular(15.0), textColor: presentationData.theme.list.itemSecondaryTextColor, paragraphAlignment: .right)),
+                    text: .plain(NSAttributedString(string: businessHoursText, font: Font.regular(15.0), textColor: self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.65) : presentationData.theme.list.itemSecondaryTextColor, paragraphAlignment: .right)),
                     horizontalAlignment: .right,
                     maximumNumberOfLines: 0
                 )),
@@ -622,57 +624,57 @@ private final class PeerInfoScreenBusinessHoursItemNode: PeerInfoScreenItemNode 
                 }
                 dayTransition.updatePosition(layer: dayValueView.layer, position: CGPoint(x: dayValueFrame.maxX, y: dayValueFrame.minY))
                 dayValueView.bounds = CGRect(origin: CGPoint(), size: dayValueFrame.size)
-                
+
                 transition.updateAlpha(layer: dayValueView.layer, alpha: self.isExpanded ? 1.0 : 0.0)
             }
-            
+
             dayHeights += max(dayTitleSize.height, dayValueSize.height)
         }
-        
+
         if self.isExpanded {
             topOffset += dayHeights
         }
-        
+
         topOffset += 15.0
-        
+
         transition.updateFrame(node: self.labelNode, frame: labelFrame)
-        
+
         let height = topOffset
-        
+
         transition.updateFrame(node: self.bottomSeparatorNode, frame: CGRect(origin: CGPoint(x: sideInset, y: height - UIScreenPixel), size: CGSize(width: width - sideInset, height: UIScreenPixel)))
         transition.updateAlpha(node: self.bottomSeparatorNode, alpha: bottomItem == nil ? 0.0 : 1.0)
-        
+
         let hasCorners = hasCorners && (topItem == nil || bottomItem == nil)
         let hasTopCorners = hasCorners && topItem == nil
         let hasBottomCorners = hasCorners && bottomItem == nil
-        
+
         self.maskNode.image = hasCorners ? PresentationResourcesItemList.cornersImage(presentationData.theme, top: hasTopCorners, bottom: hasBottomCorners, glass: true) : nil
         transition.updateFrame(node: self.maskNode, frame: CGRect(origin: CGPoint(x: safeInsets.left, y: 0.0), size: CGSize(width: width - safeInsets.left - safeInsets.right, height: height)))
         self.bottomSeparatorNode.isHidden = hasBottomCorners
-        
+
         self.activateArea.frame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: height))
         self.activateArea.accessibilityLabel = item.label
-        
+
         let contentSize = CGSize(width: width, height: height)
         self.containerNode.frame = CGRect(origin: CGPoint(), size: contentSize)
         self.contextSourceNode.frame = CGRect(origin: CGPoint(), size: contentSize)
         transition.updateFrame(node: self.contextSourceNode.contentNode, frame: CGRect(origin: CGPoint(), size: contentSize))
-        
+
         let nonExtractedRect = CGRect(origin: CGPoint(), size: CGSize(width: contentSize.width, height: contentSize.height))
         let extractedRect = nonExtractedRect
         self.extractedRect = extractedRect
         self.nonExtractedRect = nonExtractedRect
-        
+
         if self.contextSourceNode.isExtractedToContextPreview {
             self.extractedBackgroundImageNode.frame = extractedRect
         } else {
             self.extractedBackgroundImageNode.frame = nonExtractedRect
         }
         self.contextSourceNode.contentRect = extractedRect
-        
+
         return height
     }
-    
+
     private func updateTouchesAtPoint(_ point: CGPoint?) {
     }
 }

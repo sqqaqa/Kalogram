@@ -11,12 +11,13 @@ protocol PeerInfoScreenItem: AnyObject {
 }
 
 class PeerInfoScreenItemNode: ASDisplayNode, AccessibilityFocusableNode {
+    var isSettingsGlassStyle: Bool = false
     var bringToFrontForHighlight: (() -> Void)?
-    
+
     func update(context: AccountContext, width: CGFloat, safeInsets: UIEdgeInsets, presentationData: PresentationData, item: PeerInfoScreenItem, topItem: PeerInfoScreenItem?, bottomItem: PeerInfoScreenItem?, hasCorners: Bool, transition: ContainedViewLayoutTransition) -> CGFloat {
         preconditionFailure()
     }
-    
+
     override open func accessibilityElementDidBecomeFocused() {
 //        (self.supernode as? ListView)?.ensureItemNodeVisible(self, animated: false, overflow: 22.0)
     }

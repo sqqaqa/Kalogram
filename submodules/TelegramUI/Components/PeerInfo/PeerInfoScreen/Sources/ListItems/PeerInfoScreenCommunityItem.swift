@@ -115,9 +115,11 @@ private final class PeerInfoScreenCommunityItemNode: PeerInfoScreenItemNode {
             subtitle = nil
         }
 
-        self.bottomSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
-        self.titleNode.attributedText = NSAttributedString(string: item.community.title, font: titleFont, textColor: presentationData.theme.list.itemPrimaryTextColor)
-        self.subtitleNode.attributedText = NSAttributedString(string: subtitle ?? "", font: subtitleFont, textColor: presentationData.theme.list.itemSecondaryTextColor)
+        self.bottomSeparatorNode.backgroundColor = self.isSettingsGlassStyle
+            ? UIColor.white.withAlphaComponent(0.10)
+            : presentationData.theme.list.itemBlocksSeparatorColor
+        self.titleNode.attributedText = NSAttributedString(string: item.community.title, font: titleFont, textColor: self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.90) : presentationData.theme.list.itemPrimaryTextColor)
+        self.subtitleNode.attributedText = NSAttributedString(string: subtitle ?? "", font: subtitleFont, textColor: self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.65) : presentationData.theme.list.itemSecondaryTextColor)
 
         self.avatarNode.setPeer(
             context: item.context,

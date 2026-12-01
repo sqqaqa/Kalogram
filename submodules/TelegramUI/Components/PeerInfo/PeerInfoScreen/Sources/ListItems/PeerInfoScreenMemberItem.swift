@@ -26,7 +26,7 @@ final class PeerInfoScreenMemberItem: PeerInfoScreenItem {
     let action: ((PeerInfoScreenMemberItemAction) -> Void)?
     let contextAction: ((ASDisplayNode, ContextGesture?) -> Void)?
     let openStories: ((UIView) -> Void)?
-    
+
     init(
         id: AnyHashable,
         context: ItemListPeerItem.Context,
@@ -48,7 +48,7 @@ final class PeerInfoScreenMemberItem: PeerInfoScreenItem {
         self.contextAction = contextAction
         self.openStories = openStories
     }
-    
+
     func node() -> PeerInfoScreenItemNode {
         return PeerInfoScreenMemberItemNode()
     }
@@ -57,25 +57,25 @@ final class PeerInfoScreenMemberItem: PeerInfoScreenItem {
 private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
     private let maskNode: ASImageNode
     private let bottomSeparatorNode: ASDisplayNode
-    
+
     private var item: PeerInfoScreenMemberItem?
     private var itemNode: ItemListPeerItemNode?
-    
+
     override init() {
         self.maskNode = ASImageNode()
         self.maskNode.isUserInteractionEnabled = false
-        
+
         self.bottomSeparatorNode = ASDisplayNode()
         self.bottomSeparatorNode.isLayerBacked = true
-        
+
         super.init()
-        
+
         self.addSubnode(self.bottomSeparatorNode)
     }
-    
+
     override func didLoad() {
         super.didLoad()
-        
+
         let recognizer = TapLongTapOrDoubleTapGestureRecognizer(target: self, action: #selector(self.tapLongTapOrDoubleTapGesture(_:)))
         recognizer.tapActionAtPoint = { [weak self] _ in
             // The embedded row owns taps that dismiss or activate its actions.
@@ -92,7 +92,7 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
         }
         self.view.addGestureRecognizer(recognizer)
     }
-    
+
     @objc private func tapLongTapOrDoubleTapGesture(_ recognizer: TapLongTapOrDoubleTapGestureRecognizer) {
         switch recognizer.state {
         case .ended:
@@ -110,19 +110,21 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
             break
         }
     }
-    
+
     override func update(context: AccountContext, width: CGFloat, safeInsets: UIEdgeInsets, presentationData: PresentationData, item: PeerInfoScreenItem, topItem: PeerInfoScreenItem?, bottomItem: PeerInfoScreenItem?, hasCorners: Bool, transition: ContainedViewLayoutTransition) -> CGFloat {
         guard let item = item as? PeerInfoScreenMemberItem else {
             return 10.0
         }
-        
+
         self.item = item
-        
+
         let sideInset: CGFloat = 16.0 + safeInsets.left
-        
-        self.bottomSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
-        
-        var labelColor = presentationData.theme.list.itemSecondaryTextColor
+
+        self.bottomSeparatorNode.backgroundColor = self.isSettingsGlassStyle
+            ? UIColor.white.withAlphaComponent(0.10)
+            : presentationData.theme.list.itemBlocksSeparatorColor
+
+        var labelColor = self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.65) : presentationData.theme.list.itemSecondaryTextColor
         var labelBackground = false
         let label: String?
         if let rank = item.member.rank {
@@ -144,13 +146,13 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
                 }
                 if canEditRank {
                     label = presentationData.strings.GroupInfo_AddRank
-                    labelColor = presentationData.theme.list.itemAccentColor
+                    labelColor = self.isSettingsGlassStyle ? UIColor.white.withAlphaComponent(0.88) : presentationData.theme.list.itemAccentColor
                 } else {
                     label = nil
                 }
             }
         }
-        
+
         switch item.member.role {
         case .creator:
             labelBackground = true
@@ -161,9 +163,9 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
         default:
             break
         }
-        
+
         let actions = availableActionsForMemberOfPeer(accountPeerId: item.context.accountPeerId, peer: item.enclosingPeer, member: item.member)
-        
+
         var options: [ItemListPeerItemRevealOption] = []
         if actions.contains(.promote), case .channel = item.enclosingPeer {
             options.append(ItemListPeerItemRevealOption(type: .neutral, title: presentationData.strings.GroupInfo_ActionPromote, action: {
@@ -185,7 +187,7 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
                 item.action?(.remove)
             }))
         }
-        
+
         let itemLabel: ItemListPeerItemLabel
         if let label = label {
             itemLabel = .text(label, .standard, labelColor, labelBackground)
@@ -194,7 +196,7 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
         } else {
             itemLabel = .none
         }
-        
+
         let itemHeight: ItemListPeerItemHeight
         let itemText: ItemListPeerItemText
         var synchronousLoads = false
@@ -206,20 +208,20 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
             itemHeight = .peerList
             itemText = .presence
         }
-        
+
         let peerItem = ItemListPeerItem(presentationData: ItemListPresentationData(presentationData), systemStyle: .glass, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, context: item.context, peer: item.member.peer, height: itemHeight, presence: item.member.presence.flatMap(EnginePeer.Presence.init), text: itemText, label: itemLabel, editing: ItemListPeerItemEditing(editable: !options.isEmpty, editing: false, revealed: nil), revealOptions: ItemListPeerItemRevealOptions(options: options), switchValue: nil, enabled: true, selectable: false, animateFirstAvatarTransition: !item.isAccount, sectionId: 0, action: nil, setPeerIdWithRevealedOptions: { lhs, rhs in
-            
+
         }, removePeer: { _ in
-            
+
         }, contextAction: item.contextAction, hasTopStripe: false, hasTopGroupInset: false, noInsets: true, noCorners: true, displayDecorations: false, storyStats: item.member.storyStats, openStories: { [weak self] sourceView in
             guard let self, let item = self.item else {
                 return
             }
             item.openStories?(sourceView)
         })
-        
+
         let params = ListViewItemLayoutParams(width: width, leftInset: safeInsets.left, rightInset: safeInsets.right, availableHeight: 1000.0)
-        
+
         let itemNode: ItemListPeerItemNode
         if let current = self.itemNode {
             itemNode = current
@@ -227,11 +229,11 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
                 return itemNode
             }, params: params, neighbors: .none, animation: .None, completion: { (layout, apply) in
                 let nodeFrame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: layout.size.height))
-                
+
                 itemNode.contentSize = layout.contentSize
                 itemNode.insets = layout.insets
                 itemNode.frame = nodeFrame
-                
+
                 apply(ListViewItemApply())
             })
         } else {
@@ -244,39 +246,39 @@ private final class PeerInfoScreenMemberItemNode: PeerInfoScreenItemNode {
             self.itemNode = itemNode
             self.addSubnode(itemNode)
         }
-        
+
         itemNode.visibility = .visible(1.0, .infinite)
-        
+
         let height = itemNode.contentSize.height
-        
+
         transition.updateFrame(node: itemNode, frame: CGRect(origin: CGPoint(), size: itemNode.bounds.size))
-        
-        
+
+
         let hasCorners = hasCorners && (topItem == nil || bottomItem == nil)
         let hasTopCorners = hasCorners && topItem == nil
         let hasBottomCorners = hasCorners && bottomItem == nil
-        
+
         self.maskNode.image = hasCorners ? PresentationResourcesItemList.cornersImage(presentationData.theme, top: hasTopCorners, bottom: hasBottomCorners, glass: true) : nil
         self.maskNode.frame = CGRect(origin: CGPoint(x: safeInsets.left, y: 0.0), size: CGSize(width: width - safeInsets.left - safeInsets.right, height: height))
         self.bottomSeparatorNode.isHidden = hasBottomCorners
-        
+
         if self.maskNode.supernode == nil {
             self.addSubnode(self.maskNode)
         }
-        
+
         var separatorInset: CGFloat = sideInset
         if bottomItem != nil {
             separatorInset += 49.0
         }
-        
+
         let separatorRightInset: CGFloat = 16.0
-        
+
         transition.updateFrame(node: self.bottomSeparatorNode, frame: CGRect(origin: CGPoint(x: separatorInset, y: height - UIScreenPixel), size: CGSize(width: width - separatorInset - separatorRightInset, height: UIScreenPixel)))
         transition.updateAlpha(node: self.bottomSeparatorNode, alpha: bottomItem == nil ? 0.0 : 1.0)
-        
+
         return height
     }
-    
+
     private func updateTouchesAtPoint(_ point: CGPoint?) {
         guard let item = self.item, let itemNode = self.itemNode else {
             return

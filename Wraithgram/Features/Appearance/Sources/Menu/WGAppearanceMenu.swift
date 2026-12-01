@@ -88,26 +88,88 @@ enum WGAppearanceMenu {
         })
 
         // Bubbles.
-        WGMenuRegistry.register(section: WGMenuSectionDescriptor(id: WGAppearanceMenu.messagesBubbles, screen: .tab(tab), order: 300, header: { WGStrings.Appearance.Bubbles.header }, footer: { _ in WGStrings.Appearance.Bubbles.footer }))
-        let editorOn: (WGMenuContext) -> Bool = { _ in WGAppearanceSettings.bubbleEditor.value }
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.editor", section: WGAppearanceMenu.messagesBubbles, order: 100, title: { WGStrings.Appearance.Bubbles.editor }, subtitle: { WGStrings.Appearance.Bubbles.editorInfo }, kind: .toggle(.global(WGAppearanceSettings.bubbleEditor)), searchKeywords: { [WGStrings.Appearance.Bubbles.keywords] }))
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.incomingRadius", section: WGAppearanceMenu.messagesBubbles, order: 200, title: { WGStrings.Appearance.Bubbles.incomingRadius }, kind: .slider(.global(WGAppearanceSettings.bubbleIncomingRadius), range: 0.0 ... 16.0, step: 1.0, format: WGAppearanceMenu.points), isVisible: editorOn))
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.outgoingRadius", section: WGAppearanceMenu.messagesBubbles, order: 300, title: { WGStrings.Appearance.Bubbles.outgoingRadius }, kind: .slider(.global(WGAppearanceSettings.bubbleOutgoingRadius), range: 0.0 ... 16.0, step: 1.0, format: WGAppearanceMenu.points), isVisible: editorOn))
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.padding", section: WGAppearanceMenu.messagesBubbles, order: 400, title: { WGStrings.Appearance.Bubbles.padding }, kind: .slider(.global(WGAppearanceSettings.bubblePadding), range: 0.0 ... 24.0, step: 1.0, format: WGAppearanceMenu.points), isVisible: editorOn))
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.width", section: WGAppearanceMenu.messagesBubbles, order: 500, title: { WGStrings.Appearance.Bubbles.width }, kind: .slider(.global(WGAppearanceSettings.bubbleWidth), range: 40.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: editorOn))
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.backgroundOpacity", section: WGAppearanceMenu.messagesBubbles, order: 600, title: { WGStrings.Appearance.Bubbles.backgroundOpacity }, kind: .slider(.global(WGAppearanceSettings.bubbleBackgroundOpacity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: editorOn))
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.outlineOpacity", section: WGAppearanceMenu.messagesBubbles, order: 700, title: { WGStrings.Appearance.Bubbles.outlineOpacity }, kind: .slider(.global(WGAppearanceSettings.bubbleOutlineOpacity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: editorOn))
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.reset", section: WGAppearanceMenu.messagesBubbles, order: 800, title: { WGStrings.Appearance.Bubbles.reset }, kind: .action({ _ in
-            WGAppearanceSettings.bubbleIncomingRadius.reset()
-            WGAppearanceSettings.bubbleOutgoingRadius.reset()
-            WGAppearanceSettings.bubblePadding.reset()
-            WGAppearanceSettings.bubbleWidth.reset()
-            WGAppearanceSettings.bubbleBackgroundOpacity.reset()
-            WGAppearanceSettings.bubbleOutlineOpacity.reset()
-        }), isVisible: editorOn, isDestructive: true))
-        WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.hideTails", section: WGAppearanceMenu.messagesBubbles, order: 900, title: { WGStrings.Appearance.Bubbles.hideTails }, subtitle: { WGStrings.Appearance.Bubbles.hideTailsInfo }, kind: .toggle(.global(WGAppearanceSettings.bubbleHideTails))))
+WGMenuRegistry.register(section: WGMenuSectionDescriptor(id: WGAppearanceMenu.messagesBubbles, screen: .tab(tab), order: 300, header: { WGStrings.Appearance.Bubbles.header }, footer: { _ in WGStrings.Appearance.Bubbles.footer }))
 
-        // Checkmarks.
+let editorOn: (WGMenuContext) -> Bool = { _ in WGAppearanceSettings.bubbleEditor.value }
+let glowOn: (WGMenuContext) -> Bool = { _ in WGAppearanceSettings.bubbleEditor.value && WGAppearanceSettings.bubbleGlowEnabled.value }
+let glowIncomingOn: (WGMenuContext) -> Bool = { _ in WGAppearanceSettings.bubbleEditor.value && WGAppearanceSettings.bubbleGlowEnabled.value && WGAppearanceSettings.bubbleGlowIncoming.value }
+let glowOutgoingOn: (WGMenuContext) -> Bool = { _ in WGAppearanceSettings.bubbleEditor.value && WGAppearanceSettings.bubbleGlowEnabled.value && WGAppearanceSettings.bubbleGlowOutgoing.value }
+let glassOn: (WGMenuContext) -> Bool = { _ in WGAppearanceSettings.bubbleEditor.value && WGAppearanceSettings.bubbleGlassEnabled.value }
+let glassIncomingOn: (WGMenuContext) -> Bool = { _ in WGAppearanceSettings.bubbleEditor.value && WGAppearanceSettings.bubbleGlassEnabled.value && WGAppearanceSettings.bubbleGlassIncoming.value }
+let glassOutgoingOn: (WGMenuContext) -> Bool = { _ in WGAppearanceSettings.bubbleEditor.value && WGAppearanceSettings.bubbleGlassEnabled.value && WGAppearanceSettings.bubbleGlassOutgoing.value }
+
+WGMenuRegistry.register(WGMenuRow(
+    id: "appearance.bubbles.preview",
+    section: WGAppearanceMenu.messagesBubbles,
+    order: 50,
+    title: { "" },
+    kind: .preview(.miniChat(WGMiniChatConfiguration(scope: "bubbles", height: 196.0, content: { _ in
+        return WGMiniChatContent.sample()
+    }))),
+    isVisible: editorOn
+))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.editor", section: WGAppearanceMenu.messagesBubbles, order: 100, title: { WGStrings.Appearance.Bubbles.editor }, subtitle: { WGStrings.Appearance.Bubbles.editorInfo }, kind: .toggle(.global(WGAppearanceSettings.bubbleEditor)), searchKeywords: { [WGStrings.Appearance.Bubbles.keywords] }))
+
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.incomingRadius", section: WGAppearanceMenu.messagesBubbles, order: 200, title: { WGStrings.Appearance.Bubbles.incomingRadius }, kind: .slider(.global(WGAppearanceSettings.bubbleIncomingRadius), range: 0.0 ... 16.0, step: 1.0, format: WGAppearanceMenu.points), isVisible: editorOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.outgoingRadius", section: WGAppearanceMenu.messagesBubbles, order: 300, title: { WGStrings.Appearance.Bubbles.outgoingRadius }, kind: .slider(.global(WGAppearanceSettings.bubbleOutgoingRadius), range: 0.0 ... 16.0, step: 1.0, format: WGAppearanceMenu.points), isVisible: editorOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.padding", section: WGAppearanceMenu.messagesBubbles, order: 400, title: { WGStrings.Appearance.Bubbles.padding }, kind: .slider(.global(WGAppearanceSettings.bubblePadding), range: 0.0 ... 24.0, step: 1.0, format: WGAppearanceMenu.points), isVisible: editorOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.width", section: WGAppearanceMenu.messagesBubbles, order: 500, title: { WGStrings.Appearance.Bubbles.width }, kind: .slider(.global(WGAppearanceSettings.bubbleWidth), range: 40.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: editorOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.incomingOpacity", section: WGAppearanceMenu.messagesBubbles, order: 600, title: { WGStrings.Appearance.Bubbles.incomingOpacity }, kind: .slider(.global(WGAppearanceSettings.bubbleIncomingBackgroundOpacity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: editorOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.outgoingOpacity", section: WGAppearanceMenu.messagesBubbles, order: 610, title: { WGStrings.Appearance.Bubbles.outgoingOpacity }, kind: .slider(.global(WGAppearanceSettings.bubbleOutgoingBackgroundOpacity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: editorOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.outlineOpacity", section: WGAppearanceMenu.messagesBubbles, order: 700, title: { WGStrings.Appearance.Bubbles.outlineOpacity }, kind: .slider(.global(WGAppearanceSettings.bubbleOutlineOpacity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: editorOn))
+
+// Neon Glow.
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.enabled", section: WGAppearanceMenu.messagesBubbles, order: 750, title: { WGStrings.Appearance.Bubbles.glow }, kind: .toggle(.global(WGAppearanceSettings.bubbleGlowEnabled)), isVisible: editorOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.incoming", section: WGAppearanceMenu.messagesBubbles, order: 760, title: { WGStrings.Appearance.Bubbles.glowIncoming }, kind: .toggle(.global(WGAppearanceSettings.bubbleGlowIncoming)), isVisible: glowOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.incomingIntensity", section: WGAppearanceMenu.messagesBubbles, order: 770, title: { WGStrings.Appearance.Bubbles.glowIncomingIntensity }, kind: .slider(.global(WGAppearanceSettings.bubbleGlowIncomingIntensity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: glowIncomingOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.incomingColor", section: WGAppearanceMenu.messagesBubbles, order: 780, title: { WGStrings.Appearance.Bubbles.glowIncomingColor }, kind: .action({ context in
+    WGColorPicker.present(context: context, setting: WGAppearanceSettings.bubbleGlowIncomingColor, fallback: UIColor(rgb: 0x19C7FF))
+}), label: { _ in WGAppearanceMenu.colorLabel(WGAppearanceSettings.bubbleGlowIncomingColor) }, isVisible: glowIncomingOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.outgoing", section: WGAppearanceMenu.messagesBubbles, order: 790, title: { WGStrings.Appearance.Bubbles.glowOutgoing }, kind: .toggle(.global(WGAppearanceSettings.bubbleGlowOutgoing)), isVisible: glowOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.outgoingIntensity", section: WGAppearanceMenu.messagesBubbles, order: 800, title: { WGStrings.Appearance.Bubbles.glowOutgoingIntensity }, kind: .slider(.global(WGAppearanceSettings.bubbleGlowOutgoingIntensity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: glowOutgoingOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.outgoingColor", section: WGAppearanceMenu.messagesBubbles, order: 810, title: { WGStrings.Appearance.Bubbles.glowOutgoingColor }, kind: .action({ context in
+    WGColorPicker.present(context: context, setting: WGAppearanceSettings.bubbleGlowOutgoingColor, fallback: UIColor(rgb: 0xA64DFF))
+}), label: { _ in WGAppearanceMenu.colorLabel(WGAppearanceSettings.bubbleGlowOutgoingColor) }, isVisible: glowOutgoingOn))
+
+// Liquid Glass.
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.enabled", section: WGAppearanceMenu.messagesBubbles, order: 820, title: { WGStrings.Appearance.Bubbles.glass }, kind: .toggle(.global(WGAppearanceSettings.bubbleGlassEnabled)), isVisible: editorOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.intensity", section: WGAppearanceMenu.messagesBubbles, order: 830, title: { WGStrings.Appearance.Bubbles.glassIntensity }, kind: .slider(.global(WGAppearanceSettings.bubbleGlassIntensity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: glassOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.incoming", section: WGAppearanceMenu.messagesBubbles, order: 840, title: { WGStrings.Appearance.Bubbles.glassIncoming }, kind: .toggle(.global(WGAppearanceSettings.bubbleGlassIncoming)), isVisible: glassOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.incomingOpacity", section: WGAppearanceMenu.messagesBubbles, order: 850, title: { WGStrings.Appearance.Bubbles.glassIncomingOpacity }, kind: .slider(.global(WGAppearanceSettings.bubbleGlassIncomingOpacity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: glassIncomingOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.incomingTint", section: WGAppearanceMenu.messagesBubbles, order: 860, title: { WGStrings.Appearance.Bubbles.glassIncomingTint }, kind: .slider(.global(WGAppearanceSettings.bubbleGlassIncomingTint), range: 0.0 ... 360.0, step: 5.0, format: { value in "\(Int(value))°" }), isVisible: glassIncomingOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.outgoing", section: WGAppearanceMenu.messagesBubbles, order: 870, title: { WGStrings.Appearance.Bubbles.glassOutgoing }, kind: .toggle(.global(WGAppearanceSettings.bubbleGlassOutgoing)), isVisible: glassOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.outgoingOpacity", section: WGAppearanceMenu.messagesBubbles, order: 880, title: { WGStrings.Appearance.Bubbles.glassOutgoingOpacity }, kind: .slider(.global(WGAppearanceSettings.bubbleGlassOutgoingOpacity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: glassOutgoingOn))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.outgoingTint", section: WGAppearanceMenu.messagesBubbles, order: 890, title: { WGStrings.Appearance.Bubbles.glassOutgoingTint }, kind: .slider(.global(WGAppearanceSettings.bubbleGlassOutgoingTint), range: 0.0 ... 360.0, step: 5.0, format: { value in "\(Int(value))°" }), isVisible: glassOutgoingOn))
+
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.hideTails", section: WGAppearanceMenu.messagesBubbles, order: 900, title: { WGStrings.Appearance.Bubbles.hideTails }, subtitle: { WGStrings.Appearance.Bubbles.hideTailsInfo }, kind: .toggle(.global(WGAppearanceSettings.bubbleHideTails))))
+WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.reset", section: WGAppearanceMenu.messagesBubbles, order: 950, title: { WGStrings.Appearance.Bubbles.reset }, kind: .action({ _ in
+    WGAppearanceSettings.bubbleIncomingRadius.reset()
+    WGAppearanceSettings.bubbleOutgoingRadius.reset()
+    WGAppearanceSettings.bubblePadding.reset()
+    WGAppearanceSettings.bubbleWidth.reset()
+    WGAppearanceSettings.bubbleBackgroundOpacity.reset()
+    WGAppearanceSettings.bubbleIncomingBackgroundOpacity.reset()
+    WGAppearanceSettings.bubbleOutgoingBackgroundOpacity.reset()
+    WGAppearanceSettings.bubbleOutlineOpacity.reset()
+    WGAppearanceSettings.bubbleHideTails.reset()
+    WGAppearanceSettings.bubbleGlowEnabled.reset()
+    WGAppearanceSettings.bubbleGlowIncoming.reset()
+    WGAppearanceSettings.bubbleGlowOutgoing.reset()
+    WGAppearanceSettings.bubbleGlowIntensity.reset()
+    WGAppearanceSettings.bubbleGlowIncomingIntensity.reset()
+    WGAppearanceSettings.bubbleGlowOutgoingIntensity.reset()
+    WGAppearanceSettings.bubbleGlowIncomingColor.reset()
+    WGAppearanceSettings.bubbleGlowOutgoingColor.reset()
+    WGAppearanceSettings.bubbleGlassEnabled.reset()
+    WGAppearanceSettings.bubbleGlassIncoming.reset()
+    WGAppearanceSettings.bubbleGlassOutgoing.reset()
+    WGAppearanceSettings.bubbleGlassIntensity.reset()
+    WGAppearanceSettings.bubbleGlassIncomingOpacity.reset()
+    WGAppearanceSettings.bubbleGlassOutgoingOpacity.reset()
+    WGAppearanceSettings.bubbleGlassIncomingTint.reset()
+    WGAppearanceSettings.bubbleGlassOutgoingTint.reset()
+}), isVisible: editorOn, isDestructive: true))
+// Checkmarks.
         WGMenuRegistry.register(section: WGMenuSectionDescriptor(id: WGAppearanceMenu.messagesChecks, screen: .tab(tab), order: 400, header: { WGStrings.Appearance.Checkmarks.header }))
         WGMenuRegistry.register(WGMenuRow(id: "appearance.checkmarks.readColor", section: WGAppearanceMenu.messagesChecks, order: 100, title: { WGStrings.Appearance.Checkmarks.readColor }, kind: .action({ context in
             WGColorPicker.present(context: context, setting: WGAppearanceSettings.readCheckColor, fallback: UIColor(rgb: 0x19c700))
@@ -387,7 +449,8 @@ enum WGAppearanceMenu {
             ("appearance.profile.showDates", { WGStrings.Appearance.Profile.showDates }, { WGStrings.Appearance.Profile.showDatesInfo }, WGAppearanceSettings.profileShowDates),
             ("appearance.profile.hideDescription", { WGStrings.Appearance.Profile.hideDescription }, nil, WGAppearanceSettings.profileHideDescription),
             ("appearance.profile.hideShareButton", { WGStrings.Appearance.Profile.hideShareButton }, nil, WGAppearanceSettings.profileHideShareButton),
-            ("appearance.profile.hideStarRating", { WGStrings.Appearance.Profile.hideStarRating }, nil, WGAppearanceSettings.profileHideStarRating)
+            ("appearance.profile.hideStarRating", { WGStrings.Appearance.Profile.hideStarRating }, nil, WGAppearanceSettings.profileHideStarRating),
+            ("appearance.profile.neonGlow", { WGStrings.Appearance.Bubbles.glow }, nil, WGAppearanceSettings.profileNeonGlow)
         ]
         var order = 100
         for (id, title, subtitle, setting) in rows {

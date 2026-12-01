@@ -259,10 +259,11 @@ private final class WGProfileHeaderDecor {
         }
         // KALOGRAM: Neon glow for the profile name in Settings.
         if header.isSettings {
+            let glowEnabled = WGAppearanceSettings.profileNeonGlow.value
             for titleView in header.titleStateViews {
                 titleView.layer.shadowColor = UIColor(red: 0.15, green: 0.82, blue: 1.0, alpha: 1.0).cgColor
                 titleView.layer.shadowRadius = 9.0
-                titleView.layer.shadowOpacity = 0.85
+                titleView.layer.shadowOpacity = glowEnabled ? 0.85 : 0.0
                 titleView.layer.shadowOffset = .zero
             }
         }

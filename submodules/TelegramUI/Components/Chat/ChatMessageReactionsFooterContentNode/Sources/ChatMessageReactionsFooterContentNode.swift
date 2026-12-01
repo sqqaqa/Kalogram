@@ -26,34 +26,34 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
         case outgoing
         case freeform
     }
-    
+
     public enum DisplayAlignment {
         case left
         case right
         case center
     }
-    
+
     private var bubbleBackgroundNode: WallpaperBubbleBackgroundNode?
     private let container: ReactionButtonsAsyncLayoutContainer
     private var backgroundMaskView: UIView?
     private var backgroundMaskButtons: [MessageReaction.Reaction: UIView] = [:]
-    
+
     public var reactionSelected: ((MessageReaction.Reaction, ContextExtractedContentContainingView?) -> Void)?
     public var openReactionPreview: ((ContextGesture?, ContextExtractedContentContainingView, MessageReaction.Reaction) -> Void)?
-    
+
     override public init() {
         self.container = ReactionButtonsAsyncLayoutContainer()
-        
+
         super.init()
     }
-    
+
     deinit {
-        
+
     }
-    
+
     public func update() {
     }
-    
+
     public func prepareUpdate(
         context: AccountContext,
         presentationData: ChatPresentationData,
@@ -115,7 +115,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
             } else {
                 themeColors = presentationData.theme.theme.chat.message.freeform.withWallpaper
             }
-            
+
             reactionColors = ReactionButtonComponent.Colors(
                 deselectedBackground: selectReactionFillStaticColor(theme: presentationData.theme.theme, wallpaper: presentationData.theme.wallpaper).argb,
                 selectedBackground: themeColors.reactionActiveBackground.argb,
@@ -134,19 +134,19 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                 isDark: presentationData.theme.theme.overallDarkAppearance
             )
         }
-        
+
         var totalReactionCount: Int = 0
         for reaction in reactions.reactions {
             totalReactionCount += Int(reaction.count)
         }
-        
+
         let isTag = message.areReactionsTags(accountPeerId: context.account.peerId)
-        
+
         var hadStars = false
         var mappedReactions = reactions.reactions.map { reaction in
             var centerAnimation: TelegramMediaFile?
             var animationFileId: Int64?
-            
+
             switch reaction.value {
             case .builtin:
                 if let availableReactions = availableReactions {
@@ -170,9 +170,9 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                     }
                 }
             }
-            
+
             var peers: [EnginePeer] = []
-            
+
             if message.id.peerId.namespace == Namespaces.Peer.CloudUser {
                 if reaction.isSelected, let accountPeer = accountPeer {
                     peers.append(accountPeer)
@@ -193,12 +193,12 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                         }
                     }
                 }
-                
+
                 if peers.count != Int(reaction.count) || totalReactionCount != reactions.recentPeers.count {
                     peers.removeAll()
                 }
             }
-            
+
             var title: String?
             if isTag, let savedMessageTags {
                 for tag in savedMessageTags.tags {
@@ -207,7 +207,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                     }
                 }
             }
-            
+
             return ReactionButtonsAsyncLayoutContainer.Reaction(
                 reaction: ReactionButtonComponent.Reaction(
                     value: reaction.value,
@@ -223,7 +223,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
         if !"".isEmpty && !hadStars {
             var centerAnimation: TelegramMediaFile?
             let animationFileId: Int64? = nil
-            
+
             if let availableReactions = availableReactions {
                 for availableReaction in availableReactions.reactions {
                     if availableReaction.value == .stars {
@@ -232,7 +232,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                     }
                 }
             }
-            
+
             mappedReactions.insert(ReactionButtonsAsyncLayoutContainer.Reaction(
                 reaction: ReactionButtonComponent.Reaction(
                     value: .stars,
@@ -245,7 +245,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                 chosenOrder: nil
             ), at: 0)
         }
-        
+
         let reactionButtonsResult = self.container.update(
             context: context,
             action: { [weak self] _, value, sourceView in
@@ -259,9 +259,9 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
             isTag: isTag,
             constrainedWidth: constrainedWidth
         )
-        
+
         let itemSpacing: CGFloat = 6.0 * wgReactionScale() // WRAITH: small reactions
-        
+
         var reactionButtonsSize = CGSize()
         var currentRowWidth: CGFloat = 0.0
         for item in reactionButtonsResult.items {
@@ -273,7 +273,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                 reactionButtonsSize.height += item.size.height
                 currentRowWidth = 0.0
             }
-            
+
             if !currentRowWidth.isZero {
                 currentRowWidth += itemSpacing
             }
@@ -286,23 +286,23 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
             }
             reactionButtonsSize.height += reactionButtonsResult.items[0].size.height
         }
-        
+
         let topInset: CGFloat = 0.0
         let bottomInset: CGFloat = 2.0
-        
+
         return (proposedWidth: reactionButtonsSize.width, continueLayout: { [weak self] boundingWidth in
             let size = CGSize(width: boundingWidth, height: topInset + reactionButtonsSize.height + bottomInset)
             return (size: size, apply: { animation in
                 guard let strongSelf = self else {
                     return
                 }
-                
+
                 if strongSelf.backgroundMaskView == nil {
                     strongSelf.backgroundMaskView = UIView()
                 }
-                
+
                 let backgroundInsets: CGFloat = 10.0
-                
+
                 switch type {
                 case .freeform:
                     if let backgroundNode = presentationContext.backgroundNode, backgroundNode.hasBubbleBackground(for: .free) {
@@ -329,9 +329,9 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                         bubbleBackgroundNode.removeFromSupernode()
                     }
                 }
-                
+
                 var reactionButtonPosition: CGPoint
-                
+
                 switch alignment {
                 case .left:
                     reactionButtonPosition = CGPoint(x: -1.0, y: topInset)
@@ -340,7 +340,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                 case .center:
                     reactionButtonPosition = CGPoint(x: 0.0, y: topInset)
                 }
-                
+
                 let reactionButtons = reactionButtonsResult.apply(
                     animation,
                     ReactionButtonsAsyncLayoutContainer.Arguments(
@@ -348,12 +348,12 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                         animationRenderer: presentationContext.animationRenderer
                     )
                 )
-                
+
                 var validIds = Set<MessageReaction.Reaction>()
-                
+
                 let layoutItem: (ReactionButtonsAsyncLayoutContainer.ApplyResult.Item, CGRect) -> Void = { item, itemFrame in
                     let itemMaskFrame = itemFrame.offsetBy(dx: backgroundInsets, dy: backgroundInsets)
-                    
+
                     let itemMaskView: UIView
                     if let current = strongSelf.backgroundMaskButtons[item.value] {
                         itemMaskView = current
@@ -363,13 +363,13 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                         } else {
                             itemMaskView = UIView()
                             itemMaskView.backgroundColor = .black
-                            
+
                             itemMaskView.clipsToBounds = true
                             itemMaskView.layer.cornerRadius = 15.0
                         }
                         strongSelf.backgroundMaskButtons[item.value] = itemMaskView
                     }
-                    
+
                     if item.node.view.superview != strongSelf.view {
                         assert(item.node.view.superview == nil)
                         strongSelf.view.addSubview(item.node.view)
@@ -381,7 +381,50 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                     } else {
                         animation.animator.updateFrame(layer: item.node.view.layer, frame: itemFrame, completion: nil)
                     }
-                    
+
+                    // WG REACTION COLOR GLOW
+                    let isSelectedReaction = reactions.reactions.first(where: { $0.value == item.value })?.isSelected ?? false
+                    let reactionGlowColor: UIColor
+
+                    switch item.value {
+                    case let .builtin(emoji):
+                        switch emoji {
+                        case "❤️", "❤", "💔", "😍", "🥰", "😘":
+                            reactionGlowColor = UIColor(red: 1.0, green: 0.18, blue: 0.30, alpha: 1.0)
+                        case "🔥":
+                            reactionGlowColor = UIColor(red: 1.0, green: 0.35, blue: 0.08, alpha: 1.0)
+                        case "😂", "🤣", "😁", "😆", "😹":
+                            reactionGlowColor = UIColor(red: 1.0, green: 0.78, blue: 0.12, alpha: 1.0)
+                        case "💜", "😈":
+                            reactionGlowColor = UIColor(red: 0.68, green: 0.30, blue: 1.0, alpha: 1.0)
+                        case "💙", "💎":
+                            reactionGlowColor = UIColor(red: 0.12, green: 0.55, blue: 1.0, alpha: 1.0)
+                        case "💚", "🍀":
+                            reactionGlowColor = UIColor(red: 0.12, green: 0.9, blue: 0.48, alpha: 1.0)
+                        case "💛", "⭐", "🌟":
+                            reactionGlowColor = UIColor(red: 1.0, green: 0.82, blue: 0.18, alpha: 1.0)
+                        case "👍", "👏", "🙏", "🫶":
+                            reactionGlowColor = UIColor(red: 0.25, green: 0.78, blue: 1.0, alpha: 1.0)
+                        case "😡", "🤬":
+                            reactionGlowColor = UIColor(red: 1.0, green: 0.12, blue: 0.12, alpha: 1.0)
+                        default:
+                            reactionGlowColor = UIColor(red: 0.25, green: 0.72, blue: 1.0, alpha: 1.0)
+                        }
+                    case .stars:
+                        reactionGlowColor = UIColor(red: 1.0, green: 0.72, blue: 0.16, alpha: 1.0)
+                    case .custom:
+                        reactionGlowColor = UIColor(red: 0.55, green: 0.42, blue: 1.0, alpha: 1.0)
+                    }
+
+                    let reactionGlowLayer = item.node.view.layer
+                    reactionGlowLayer.masksToBounds = false
+                    reactionGlowLayer.shadowColor = reactionGlowColor.cgColor
+                    reactionGlowLayer.shadowRadius = isSelectedReaction ? 9.0 : 0.0
+                    reactionGlowLayer.shadowOpacity = isSelectedReaction ? 0.85 : 0.0
+                    reactionGlowLayer.shadowOffset = .zero
+                    reactionGlowLayer.shadowPath = isSelectedReaction
+                        ? UIBezierPath(roundedRect: item.node.view.bounds, cornerRadius: 15.0).cgPath
+                        : nil
                     let itemValue = item.value
                     let itemNode = item.node
                     item.node.view.isGestureEnabled = true
@@ -395,7 +438,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                         strongSelf.openReactionPreview?(gesture, itemNode.view.containerView, itemValue)
                     }
                     item.node.view.additionalActivationProgressLayer = itemMaskView.layer
-                    
+
                     if let backgroundMaskView = strongSelf.backgroundMaskView {
                         if itemMaskView.superview != backgroundMaskView {
                             assert(itemMaskView.superview == nil)
@@ -443,7 +486,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                         for item in line {
                             let itemFrame = CGRect(origin: CGPoint(x: xPosition, y: yPosition), size: item.size)
                             xPosition += item.size.width + itemSpacing
-                            
+
                             layoutItem(item, itemFrame)
                         }
                         yPosition += line.first!.size.height + itemSpacing
@@ -451,7 +494,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                 } else {
                     for item in reactionButtons.items {
                         validIds.insert(item.value)
-                        
+
                         switch alignment {
                         case .left:
                             if reactionButtonPosition.x + item.size.width > boundingWidth {
@@ -466,7 +509,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                         default:
                             break
                         }
-                        
+
                         let itemFrame: CGRect
                         switch alignment {
                         case .left, .center:
@@ -476,12 +519,12 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                             itemFrame = CGRect(origin: CGPoint(x: reactionButtonPosition.x - item.size.width, y: reactionButtonPosition.y), size: item.size)
                             reactionButtonPosition.x -= item.size.width + itemSpacing
                         }
-                        
-                        
+
+
                         layoutItem(item, itemFrame)
                     }
                 }
-                
+
                 var removeMaskIds: [MessageReaction.Reaction] = []
                 for (id, view) in strongSelf.backgroundMaskButtons {
                     if !validIds.contains(id) {
@@ -500,7 +543,7 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                 for id in removeMaskIds {
                     strongSelf.backgroundMaskButtons.removeValue(forKey: id)
                 }
-                
+
                 for node in reactionButtons.removedNodes {
                     if animation.isAnimated {
                         node.view.layer.animateScale(from: 1.0, to: 0.01, duration: 0.2, removeOnCompletion: false)
@@ -514,19 +557,19 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
             })
         })
     }
-    
+
     private var absoluteRect: (CGRect, CGSize)?
-    
+
     public func update(rect: CGRect, within containerSize: CGSize, transition: ContainedViewLayoutTransition) {
         self.absoluteRect = (rect, containerSize)
-        
+
     }
-    
+
     public func update(rect: CGRect, within containerSize: CGSize, transition: CombinedTransition) {
         self.absoluteRect = (rect, containerSize)
-        
+
     }
-    
+
     public func reactionTargetView(value: MessageReaction.Reaction) -> UIView? {
         for (key, button) in self.container.buttons {
             if key == value {
@@ -535,19 +578,19 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
         }
         return nil
     }
-    
+
     public func animateIn(animation: ListViewItemUpdateAnimation) {
         for (_, button) in self.container.buttons {
             animation.animator.animateScale(layer: button.view.layer, from: 0.01, to: 1.0, completion: nil)
         }
     }
-    
+
     public func animateOut(animation: ListViewItemUpdateAnimation) {
         for (_, button) in self.container.buttons {
             animation.animator.updateScale(layer: button.view.layer, scale: 0.01, completion: nil)
         }
     }
-    
+
     override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         for (_, button) in self.container.buttons {
             if button.view.frame.contains(point) {
@@ -556,55 +599,55 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                 }
             }
         }
-        
+
         return nil
     }
 }
 
 public final class ChatMessageReactionsFooterContentNode: ChatMessageBubbleContentNode {
     private let buttonsNode: MessageReactionButtonsNode
-    
+
     required public init(lottieSettings: LottieRenderingSettings) {
         self.buttonsNode = MessageReactionButtonsNode()
-        
+
         super.init(lottieSettings: lottieSettings)
-        
+
         self.addSubnode(self.buttonsNode)
-        
+
         self.buttonsNode.reactionSelected = { [weak self] value, sourceView in
             guard let strongSelf = self, let item = strongSelf.item else {
                 return
             }
             item.controllerInteraction.updateMessageReaction(item.topMessage, .reaction(value), false, sourceView)
         }
-        
+
         self.buttonsNode.openReactionPreview = { [weak self] gesture, sourceNode, value in
             guard let strongSelf = self, let item = strongSelf.item else {
                 gesture?.cancel()
                 return
             }
-            
+
             item.controllerInteraction.openMessageReactionContextMenu(item.topMessage, sourceNode, gesture, value)
         }
     }
-    
+
     required public init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-    
+
     override public func asyncLayoutContent() -> (_ item: ChatMessageBubbleContentItem, _ layoutConstants: ChatMessageItemLayoutConstants, _ preparePosition: ChatMessageBubblePreparePosition, _ messageSelection: Bool?, _ constrainedSize: CGSize, _ avatarInset: CGFloat) -> (ChatMessageBubbleContentProperties, CGSize?, CGFloat, (CGSize, ChatMessageBubbleContentPosition) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void))) {
         let buttonsNode = self.buttonsNode
-        
+
         return { [weak self] item, layoutConstants, preparePosition, _, constrainedSize, _ in
             let contentProperties = ChatMessageBubbleContentProperties(hidesSimpleAuthorHeader: false, headerSpacing: 0.0, hidesBackground: .never, forceFullCorners: false, forceAlignment: .none)
-            
+
             let topOffset: CGFloat
             if case let .linear(top, _) = preparePosition, case .Neighbour(_, .media, _) = top {
                 topOffset = 4.0
             } else {
                 topOffset = 0.0
             }
-            
+
             return (contentProperties, nil, CGFloat.greatestFiniteMagnitude, { [weak self] constrainedSize, position in
                 let reactionsAttribute = mergedMessageReactions(attributes: item.message.attributes, isTags: item.message.areReactionsTags(accountPeerId: item.context.account.peerId)) ?? ReactionsMessageAttribute(canViewList: false, isTags: false, reactions: [], recentPeers: [], topPeers: [])
                 let buttonsUpdate = buttonsNode.prepareUpdate(
@@ -612,24 +655,24 @@ public final class ChatMessageReactionsFooterContentNode: ChatMessageBubbleConte
                     presentationData: item.presentationData,
                     presentationContext: item.controllerInteraction.presentationContext,
                     availableReactions: item.associatedData.availableReactions, savedMessageTags: item.associatedData.savedMessageTags, reactions: reactionsAttribute, accountPeer: item.associatedData.accountPeer, message: EngineMessage(item.message), associatedData: item.associatedData, alignment: .left, constrainedWidth: constrainedSize.width - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right, type: item.message.effectivelyIncoming(item.context.account.peerId) ? .incoming : .outgoing)
-                     
+
                 return (layoutConstants.text.bubbleInsets.left + layoutConstants.text.bubbleInsets.right + buttonsUpdate.proposedWidth, { [weak self] boundingWidth in
                     var boundingSize = CGSize()
-                    
+
                     let buttonsSizeAndApply = buttonsUpdate.continueLayout(boundingWidth - (layoutConstants.text.bubbleInsets.left + layoutConstants.text.bubbleInsets.right))
-                    
+
                     boundingSize = buttonsSizeAndApply.size
-                    
+
                     boundingSize.width += layoutConstants.text.bubbleInsets.left + layoutConstants.text.bubbleInsets.right
                     boundingSize.height += topOffset + 2.0
-                    
+
                     return (boundingSize, { [weak self] animation, synchronousLoad, _ in
                         if let strongSelf = self {
                             strongSelf.item = item
-                            
+
                             animation.animator.updateFrame(layer: strongSelf.buttonsNode.layer, frame: CGRect(origin: CGPoint(x: layoutConstants.text.bubbleInsets.left, y: topOffset - 2.0), size: buttonsSizeAndApply.size), completion: nil)
                             buttonsSizeAndApply.apply(animation)
-                            
+
                             let _ = synchronousLoad
                         }
                     })
@@ -637,25 +680,25 @@ public final class ChatMessageReactionsFooterContentNode: ChatMessageBubbleConte
             })
         }
     }
-    
+
     override public func animateInsertion(_ currentTimestamp: Double, duration: Double) {
         self.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.25)
     }
-    
+
     override public func animateAdded(_ currentTimestamp: Double, duration: Double) {
         self.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.25)
     }
-    
+
     override public func animateRemoved(_ currentTimestamp: Double, duration: Double) {
         self.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false)
         self.buttonsNode.animateOut(animation: ListViewItemUpdateAnimation.System(duration: 0.25, transition: ControlledTransition(duration: 0.25, curve: .spring, interactive: false)))
     }
-    
+
     override public func animateInsertionIntoBubble(_ duration: Double) {
         self.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.25)
         self.layer.animatePosition(from: CGPoint(x: 0.0, y: -self.bounds.height / 2.0), to: CGPoint(), duration: duration, removeOnCompletion: true, additive: true)
     }
-    
+
     override public func animateRemovalFromBubble(_ duration: Double, completion: @escaping () -> Void) {
         self.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: -self.bounds.height / 2.0), duration: duration, removeOnCompletion: false, additive: true)
         self.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { _ in
@@ -663,21 +706,21 @@ public final class ChatMessageReactionsFooterContentNode: ChatMessageBubbleConte
         })
         self.buttonsNode.animateOut(animation: ListViewItemUpdateAnimation.System(duration: 0.25, transition: ControlledTransition(duration: 0.25, curve: .spring, interactive: false)))
     }
-    
+
     override public func tapActionAtPoint(_ point: CGPoint, gesture: TapLongTapOrDoubleTapGesture, isEstimating: Bool) -> ChatMessageBubbleContentTapAction {
         if let result = self.buttonsNode.hitTest(self.view.convert(point, to: self.buttonsNode.view), with: nil), result !== self.buttonsNode.view {
             return ChatMessageBubbleContentTapAction(content: .ignore)
         }
         return ChatMessageBubbleContentTapAction(content: .none)
     }
-    
+
     override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         if let result = self.buttonsNode.hitTest(self.view.convert(point, to: self.buttonsNode.view), with: event), result !== self.buttonsNode.view {
             return result
         }
         return nil
     }
-    
+
     override public func reactionTargetView(value: MessageReaction.Reaction) -> UIView? {
         return self.buttonsNode.reactionTargetView(value: value)
     }
@@ -726,39 +769,39 @@ public final class ChatMessageReactionButtonsNode: ASDisplayNode {
             self.centerAligned = centerAligned
         }
     }
-    
+
     private let buttonsNode: MessageReactionButtonsNode
-    
+
     public var reactionSelected: ((MessageReaction.Reaction, ContextExtractedContentContainingView?) -> Void)?
     public var openReactionPreview: ((ContextGesture?, ContextExtractedContentContainingView, MessageReaction.Reaction) -> Void)?
-    
+
     override public init() {
         self.buttonsNode = MessageReactionButtonsNode()
-        
+
         super.init()
-        
+
         self.addSubnode(self.buttonsNode)
-        
+
         self.buttonsNode.reactionSelected = { [weak self] value, sourceView in
             self?.reactionSelected?(value, sourceView)
         }
-        
+
         self.buttonsNode.openReactionPreview = { [weak self] gesture, sourceNode, value in
             self?.openReactionPreview?(gesture, sourceNode, value)
         }
     }
-    
+
     public class func asyncLayout(_ maybeNode: ChatMessageReactionButtonsNode?) -> (_ arguments: ChatMessageReactionButtonsNode.Arguments) -> (minWidth: CGFloat, layout: (CGFloat) -> (size: CGSize, apply: (_ animation: ListViewItemUpdateAnimation) -> ChatMessageReactionButtonsNode)) {
         return { arguments in
             let node = maybeNode ?? ChatMessageReactionButtonsNode()
-            
+
             let alignment: MessageReactionButtonsNode.DisplayAlignment
             if arguments.centerAligned {
                 alignment = .center
             } else {
                 alignment = arguments.isIncoming ? .left : .right
             }
-            
+
             let buttonsUpdate = node.buttonsNode.prepareUpdate(
                 context: arguments.context,
                 presentationData: arguments.presentationData,
@@ -773,25 +816,25 @@ public final class ChatMessageReactionButtonsNode: ASDisplayNode {
                 constrainedWidth: arguments.constrainedWidth,
                 type: .freeform
             )
-            
+
             return (buttonsUpdate.proposedWidth, { constrainedWidth in
                 let buttonsResult = buttonsUpdate.continueLayout(constrainedWidth)
-                
+
                 return (CGSize(width: constrainedWidth, height: buttonsResult.size.height), { animation in
                     node.buttonsNode.frame = CGRect(origin: CGPoint(), size: buttonsResult.size)
                     buttonsResult.apply(animation)
-                    
+
                     return node
                 })
             })
         }
     }
-    
+
     public func animateIn(animation: ListViewItemUpdateAnimation) {
         self.buttonsNode.animateIn(animation: animation)
         self.buttonsNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
     }
-    
+
     public func animateOut(animation: ListViewItemUpdateAnimation, completion: @escaping () -> Void) {
         self.buttonsNode.animateOut(animation: animation)
         animation.animator.updateAlpha(layer: self.buttonsNode.layer, alpha: 0.0, completion: { _ in
@@ -799,24 +842,24 @@ public final class ChatMessageReactionButtonsNode: ASDisplayNode {
         })
         animation.animator.updateFrame(layer: self.buttonsNode.layer, frame: self.buttonsNode.layer.frame.offsetBy(dx: 0.0, dy: -self.buttonsNode.layer.bounds.height / 2.0), completion: nil)
     }
-    
+
     public func reactionTargetView(value: MessageReaction.Reaction) -> UIView? {
         return self.buttonsNode.reactionTargetView(value: value)
     }
-    
+
     override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         if let result = self.buttonsNode.hitTest(self.view.convert(point, to: self.buttonsNode.view), with: event), result !== self.buttonsNode.view {
             return result
         }
         return nil
     }
-    
+
     public func update(rect: CGRect, within containerSize: CGSize, transition: ContainedViewLayoutTransition) {
         self.buttonsNode.update(rect: rect, within: containerSize, transition: transition)
     }
-    
+
     public func update(rect: CGRect, within containerSize: CGSize, transition: CombinedTransition) {
         self.buttonsNode.update(rect: rect, within: containerSize, transition: transition)
     }
-    
+
 }

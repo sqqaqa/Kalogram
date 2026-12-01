@@ -35,7 +35,25 @@ public struct WGAppearanceSnapshot: Equatable {
     public var checkColorsInChatList = false
     public var bubbles: WGBubbleAppearance?
     public var hideTails = false
-
+    // Bubble Neon Glow
+    public var bubbleGlowEnabled = true
+    public var bubbleGlowIncoming = true
+    public var bubbleGlowOutgoing = true
+    public var bubbleGlowIntensity = 70.0
+    public var bubbleGlowIncomingIntensity = 70.0
+    public var bubbleGlowOutgoingIntensity = 70.0
+    public var bubbleGlowIncomingRGB: UInt32?
+    public var bubbleGlowOutgoingRGB: UInt32?
+    // Bubble Liquid Glass
+    public var bubbleGlassEnabled = true
+    public var bubbleGlassIncoming = true
+    public var bubbleGlassOutgoing = true
+    public var bubbleGlassIntensity = 45.0
+
+    public var bubbleGlassIncomingOpacity = 100.0
+    public var bubbleGlassOutgoingOpacity = 100.0
+    public var bubbleGlassIncomingTint = 190.0
+    public var bubbleGlassOutgoingTint = 270.0
     // Messages
     public var wideChannelPosts = false
     public var secondsInTime = false
@@ -152,7 +170,23 @@ public struct WGAppearanceSnapshot: Equatable {
             )
         }
         result.hideTails = WGAppearanceSettings.bubbleHideTails.value
-
+        result.bubbleGlowEnabled = WGAppearanceSettings.bubbleGlowEnabled.value
+        result.bubbleGlowIncoming = WGAppearanceSettings.bubbleGlowIncoming.value
+        result.bubbleGlowOutgoing = WGAppearanceSettings.bubbleGlowOutgoing.value
+        result.bubbleGlowIntensity = max(0.0, min(100.0, WGAppearanceSettings.bubbleGlowIntensity.value))
+        result.bubbleGlowIncomingIntensity = max(0.0, min(100.0, WGAppearanceSettings.bubbleGlowIncomingIntensity.value))
+        result.bubbleGlowOutgoingIntensity = max(0.0, min(100.0, WGAppearanceSettings.bubbleGlowOutgoingIntensity.value))
+        result.bubbleGlowIncomingRGB = wgAppearanceParseColor(WGAppearanceSettings.bubbleGlowIncomingColor.value)
+        result.bubbleGlowOutgoingRGB = wgAppearanceParseColor(WGAppearanceSettings.bubbleGlowOutgoingColor.value)
+        result.bubbleGlassEnabled = WGAppearanceSettings.bubbleGlassEnabled.value
+        result.bubbleGlassIncoming = WGAppearanceSettings.bubbleGlassIncoming.value
+        result.bubbleGlassOutgoing = WGAppearanceSettings.bubbleGlassOutgoing.value
+        result.bubbleGlassIntensity = max(0.0, min(100.0, WGAppearanceSettings.bubbleGlassIntensity.value))
+
+        result.bubbleGlassIncomingOpacity = max(0.0, min(100.0, WGAppearanceSettings.bubbleGlassIncomingOpacity.value))
+        result.bubbleGlassOutgoingOpacity = max(0.0, min(100.0, WGAppearanceSettings.bubbleGlassOutgoingOpacity.value))
+        result.bubbleGlassIncomingTint = max(0.0, min(360.0, WGAppearanceSettings.bubbleGlassIncomingTint.value))
+        result.bubbleGlassOutgoingTint = max(0.0, min(360.0, WGAppearanceSettings.bubbleGlassOutgoingTint.value))
         result.wideChannelPosts = WGAppearanceSettings.wideChannelPosts.value
         result.secondsInTime = WGAppearanceSettings.secondsInTime.value
         let hiddenReactions = WGHiddenReactions(rawValue: WGAppearanceSettings.hideReactions.value) ?? .off

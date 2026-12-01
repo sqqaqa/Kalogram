@@ -8,7 +8,7 @@ import WGAppearanceSettings // WRAITH: bubble editor (fill opacity)
 
 public enum ChatMessageBackgroundMergeType: Equatable {
     case None, Side, Top(side: Bool), Bottom, Both, Extracted
-    
+
     public init(top: Bool, bottom: Bool, side: Bool) {
         if top && bottom {
             self = .Both
@@ -59,9 +59,38 @@ public enum ChatMessageBackgroundType: Equatable {
     }
 }
 
+public final class ChatMessageBubbleGlowNode: ASDisplayNode {
+    private let silhouetteNode = ASImageNode()
+
+    public override init() {
+        super.init()
+        self.clipsToBounds = false
+        self.isUserInteractionEnabled = false
+        self.silhouetteNode.clipsToBounds = false
+        self.silhouetteNode.isUserInteractionEnabled = false
+        self.addSubnode(self.silhouetteNode)
+    }
+
+    public func update(image: UIImage?, intensity: CGFloat, color: UIColor, enabled: Bool) {
+        let value = max(0.0, min(100.0, intensity)) / 100.0
+        self.silhouetteNode.image = image
+        self.silhouetteNode.isHidden = !enabled || image == nil || value <= 0.0
+        self.silhouetteNode.layer.shadowColor = color.cgColor
+        self.silhouetteNode.layer.shadowOffset = .zero
+        self.silhouetteNode.layer.shadowOpacity = Float(value * 0.9)
+        self.silhouetteNode.layer.shadowRadius = 4.0 + 18.0 * value
+        self.silhouetteNode.layer.masksToBounds = false
+    }
+
+    public func updateLayout(size: CGSize) {
+        self.silhouetteNode.frame = CGRect(origin: .zero, size: size)
+    }
+}
 public class ChatMessageBackground: ASDisplayNode {
+    private var glassEffectView: UIVisualEffectView?
+    private var glassSettingsDisposable: Disposable?
     public weak var backdropNode: ChatMessageBubbleBackdrop?
-        
+
     public private(set) var type: ChatMessageBackgroundType?
     private var currentHighlighted: Bool?
     private var hasWallpaper: Bool?
@@ -69,60 +98,89 @@ public class ChatMessageBackground: ASDisplayNode {
     private var maskMode: Bool?
     private let outlineImageNode: ASImageNode
     private weak var backgroundNode: WallpaperBackgroundNode?
-    
+
     private var imageFrame: CGRect?
     private var imageView: UIImageView?
     private var imageViewImage: UIImage?
     // WRAITH: bubble fill opacity of the bubble editor; 1 = upstream
     private var wgFillAlpha: CGFloat = 1.0
+    private var wgCurrentFillAlpha: CGFloat {
+        switch self.type {
+        case .incoming?:
+            return CGFloat(max(0.0, min(100.0, WGAppearanceSettings.bubbleIncomingBackgroundOpacity.value)) / 100.0)
+        case .outgoing?:
+            return CGFloat(max(0.0, min(100.0, WGAppearanceSettings.bubbleOutgoingBackgroundOpacity.value)) / 100.0)
+        default:
+            return CGFloat(WGAppearanceSnapshot.current.bubbles?.backgroundAlpha ?? 1.0)
+        }
+    }
 
     private var tearBands: [BubbleTearBand] = []
     private var tearMaskView: BubbleTearMaskView?
-    
+
     public var customHighlightColor: UIColor? {
         didSet {
             self.imageView?.tintColor = self.customHighlightColor
         }
     }
-    
+
     public var backgroundFrame: CGRect = .zero
-    
+
     public var hasImage: Bool {
         self.imageViewImage != nil
     }
-    
+
+    // WRAITH: silhouette source for the separate Neon Glow layer.
+    public var glowImage: UIImage? {
+        self.imageViewImage
+    }
+
     public override init() {
         self.outlineImageNode = ASImageNode()
         self.outlineImageNode.displaysAsynchronously = false
         self.outlineImageNode.displayWithoutProcessing = true
-        
+
         super.init()
-                
+
         self.isUserInteractionEnabled = false
         self.addSubnode(self.outlineImageNode)
     }
-    
+
     override public func didLoad() {
         super.didLoad()
-        
+
         let imageView = UIImageView()
         self.imageView = imageView
         self.view.addSubview(imageView)
-        
+
+        let glassView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
+        glassView.isUserInteractionEnabled = false
+        glassView.backgroundColor = .clear
+        self.glassEffectView = glassView
+        self.view.insertSubview(glassView, aboveSubview: imageView)
+
+        self.glassSettingsDisposable = WGAppearanceSnapshot.signal.start(next: { [weak self] _ in
+            self?.updateGlassEffect()
+        })
+        self.updateGlassEffect()
+
         imageView.image = self.imageViewImage
         imageView.tintColor = self.customHighlightColor
         imageView.alpha = self.wgFillAlpha // WRAITH: bubble fill opacity
-        
+
         if let imageFrame = self.imageFrame {
             imageView.frame = imageFrame
         }
     }
-    
+
     public func updateLayout(size: CGSize, transition: ContainedViewLayoutTransition) {
         let imageFrame = CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.0, dy: -1.0)
         self.imageFrame = imageFrame
         if let imageView = self.imageView {
             transition.updateFrame(view: imageView, frame: imageFrame)
+            if let glassEffectView = self.glassEffectView {
+                transition.updateFrame(view: glassEffectView, frame: imageFrame)
+            }
         }
         transition.updateFrame(node: self.outlineImageNode, frame: CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.0, dy: -1.0))
         self.updateTearMask(size: size, animation: .None)
@@ -133,6 +191,9 @@ public class ChatMessageBackground: ASDisplayNode {
         self.imageFrame = imageFrame
         if let imageView = self.imageView {
             transition.animator.updateFrame(layer: imageView.layer, frame: imageFrame, completion: nil)
+            if let glassEffectView = self.glassEffectView {
+                transition.animator.updateFrame(layer: glassEffectView.layer, frame: imageFrame, completion: nil)
+            }
         }
 
         transition.animator.updateFrame(layer: self.outlineImageNode.layer, frame: CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.0, dy: -1.0), completion: nil)
@@ -187,15 +248,15 @@ public class ChatMessageBackground: ASDisplayNode {
             animation: animation
         )
     }
-    
+
     public func currentCorners(bubbleCorners: PresentationChatBubbleCorners) -> (topLeftRadius: CGFloat, topRightRadius: CGFloat, bottomLeftRadius: CGFloat, bottomRightRadius: CGFloat, drawTail: Bool)? {
         guard let type = self.type else {
             return nil
         }
-        
+
         let maxRadius = bubbleCorners.mainRadius
         let minRadius = bubbleCorners.auxiliaryRadius
-        
+
         switch type {
         case .none:
             return nil
@@ -231,23 +292,24 @@ public class ChatMessageBackground: ASDisplayNode {
             }
         }
     }
-    
+
     public func setType(type: ChatMessageBackgroundType, highlighted: Bool, graphics: PrincipalThemeEssentialGraphics, maskMode: Bool, hasWallpaper: Bool, transition: ContainedViewLayoutTransition, backgroundNode: WallpaperBackgroundNode?) {
         let previousType = self.type
         if let currentType = previousType, currentType == type, self.currentHighlighted == highlighted, self.graphics === graphics, backgroundNode === self.backgroundNode, self.maskMode == maskMode, self.hasWallpaper == hasWallpaper {
             return
         }
         self.type = type
+        self.updateGlassEffect()
         self.currentHighlighted = highlighted
         self.graphics = graphics
         self.backgroundNode = backgroundNode
         self.hasWallpaper = hasWallpaper
         // WRAITH: bubble fill opacity (appearance snapshot; a change rebuilds the theme, so `graphics` changes too)
-        self.wgFillAlpha = CGFloat(WGAppearanceSnapshot.current.bubbles?.backgroundAlpha ?? 1.0)
+        self.wgFillAlpha = self.wgCurrentFillAlpha
         self.imageView?.alpha = self.wgFillAlpha
-        
+
         var image: UIImage?
-        
+
         switch type {
         case .none:
             image = nil
@@ -298,7 +360,7 @@ public class ChatMessageBackground: ASDisplayNode {
                 }
             }
         }
-        
+
         let outlineImage: UIImage?
         if hasWallpaper {
             switch type {
@@ -346,7 +408,7 @@ public class ChatMessageBackground: ASDisplayNode {
         } else {
             outlineImage = nil
         }
-        
+
         if let previousType = previousType, previousType != .none, type == .none {
             if transition.isAnimated, let imageView = self.imageView {
                 let tempLayer = CALayer()
@@ -355,7 +417,7 @@ public class ChatMessageBackground: ASDisplayNode {
                 tempLayer.rasterizationScale = imageView.layer.rasterizationScale
                 tempLayer.contentsGravity = imageView.layer.contentsGravity
                 tempLayer.contentsCenter = imageView.layer.contentsCenter
-                
+
                 tempLayer.frame = imageView.frame
                 self.layer.insertSublayer(tempLayer, above: imageView.layer)
                 transition.updateAlpha(layer: tempLayer, alpha: 0.0, completion: { [weak tempLayer] _ in
@@ -376,9 +438,9 @@ public class ChatMessageBackground: ASDisplayNode {
                     tempLayer.contentsGravity = imageView.layer.contentsGravity
                     tempLayer.contentsCenter = imageView.layer.contentsCenter
                     tempLayer.compositingFilter = imageView.layer.compositingFilter
-                    
+
                     tempLayer.frame = imageView.frame
-                    
+
                     imageView.superview?.layer.insertSublayer(tempLayer, above: imageView.layer)
                     transition.updateAlpha(layer: tempLayer, alpha: 0.0, completion: { [weak tempLayer] _ in
                         tempLayer?.removeFromSuperlayer()
@@ -386,20 +448,98 @@ public class ChatMessageBackground: ASDisplayNode {
                 }
             }
         }
-        
+
         self.imageViewImage = image
         if let imageView = self.imageView {
             imageView.image = image
         }
-        
+
         self.outlineImageNode.image = outlineImage
     }
 
+
+    private func updateGlassEffect() {
+        guard let glassView = self.glassEffectView else {
+            return
+        }
+
+        let snapshot = WGAppearanceSnapshot.current
+        let enabled: Bool
+
+        switch self.type {
+        case .incoming?:
+            enabled = snapshot.bubbleGlassEnabled && snapshot.bubbleGlassIncoming
+        case .outgoing?:
+            enabled = snapshot.bubbleGlassEnabled && snapshot.bubbleGlassOutgoing
+        default:
+            enabled = false
+        }
+
+        let intensity = CGFloat(max(0.0, min(100.0, snapshot.bubbleGlassIntensity))) / 100.0
+
+        let opacity: CGFloat
+
+
+        switch self.type {
+
+        case .incoming?:
+
+            opacity = CGFloat(max(0.0, min(100.0, snapshot.bubbleGlassIncomingOpacity))) / 100.0
+
+        case .outgoing?:
+
+            opacity = CGFloat(max(0.0, min(100.0, snapshot.bubbleGlassOutgoingOpacity))) / 100.0
+
+        default:
+
+            opacity = 0.0
+
+        }
+
+
+        let tintHue: CGFloat
+
+
+        switch self.type {
+
+
+        case .incoming?:
+
+
+            tintHue = CGFloat(snapshot.bubbleGlassIncomingTint) / 360.0
+
+
+        case .outgoing?:
+
+
+            tintHue = CGFloat(snapshot.bubbleGlassOutgoingTint) / 360.0
+
+
+        default:
+
+
+            tintHue = 210.0 / 360.0
+
+
+        }
+
+
+        glassView.backgroundColor = UIColor(hue: tintHue, saturation: 0.32, brightness: 1.0, alpha: 0.22)
+
+
+        glassView.isHidden = !enabled || intensity <= 0.0 || opacity <= 0.0
+
+        glassView.alpha = intensity * opacity * 0.72
+    }
+
+    deinit {
+        self.glassSettingsDisposable?.dispose()
+    }
     public func animateFrom(sourceView: UIView, transition: CombinedTransition) {
         if transition.isAnimated {
             self.imageView?.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.1)
             self.outlineImageNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.1)
-            
+
             let sourceViewFrame = sourceView.frame
 
             self.view.addSubview(sourceView)
@@ -420,25 +560,25 @@ public class ChatMessageBackground: ASDisplayNode {
 public final class ChatMessageShadowNode: ASDisplayNode {
     private let contentNode: ASImageNode
     private var graphics: PrincipalThemeEssentialGraphics?
-    
+
     public override init() {
         self.contentNode = ASImageNode()
         self.contentNode.isLayerBacked = true
         self.contentNode.displaysAsynchronously = false
         self.contentNode.displayWithoutProcessing = true
-        
+
         super.init()
-        
+
         self.transform = CATransform3DMakeRotation(CGFloat.pi, 0.0, 0.0, 1.0)
-        
+
         self.isLayerBacked = true
-        
+
         self.addSubnode(self.contentNode)
     }
-    
+
     public func setType(type: ChatMessageBackgroundType, hasWallpaper: Bool, graphics: PrincipalThemeEssentialGraphics) {
         let shadowImage: UIImage?
-        
+
         if hasWallpaper {
             switch type {
             case .none:
@@ -485,14 +625,14 @@ public final class ChatMessageShadowNode: ASDisplayNode {
         } else {
             shadowImage = nil
         }
-        
+
         self.contentNode.image = shadowImage
     }
-    
+
     public func updateLayout(backgroundFrame: CGRect, animator: ControlledTransitionAnimator) {
         animator.updateFrame(layer: self.contentNode.layer, frame: CGRect(origin: CGPoint(x: backgroundFrame.minX - 10.0, y: backgroundFrame.minY - 10.0), size: CGSize(width: backgroundFrame.width + 20.0, height: backgroundFrame.height + 20.0)), completion: nil)
     }
-    
+
     public func updateLayout(backgroundFrame: CGRect, transition: ContainedViewLayoutTransition) {
         transition.updateFrame(layer: self.contentNode.layer, frame: CGRect(origin: CGPoint(x: backgroundFrame.minX - 10.0, y: backgroundFrame.minY - 10.0), size: CGSize(width: backgroundFrame.width + 20.0, height: backgroundFrame.height + 20.0)), completion: nil)
     }
@@ -550,13 +690,13 @@ public func bubbleMaskForType(_ type: ChatMessageBackgroundType, graphics: Princ
 
 public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     public private(set) var backgroundContent: WallpaperBubbleBackgroundNode?
-    
+
     private var currentType: ChatMessageBackgroundType?
     private var currentMaskMode: Bool?
     private var theme: ChatPresentationThemeData?
     private var essentialGraphics: PrincipalThemeEssentialGraphics?
     private weak var backgroundNode: WallpaperBackgroundNode?
-    
+
     // Not a bare `UIImageView` any more: when the bubble is torn this view also carries the
     // `luminanceToAlpha` filter and the black bands. See `BubbleBackdropMaskView`.
     //
@@ -568,17 +708,17 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     private var fixedMaskMode: Bool?
     private var tearBands: [BubbleTearBand] = []
 
-    
+
     public var overrideMask: Bool = false {
         didSet {
             self.maskView?.image = nil
         }
     }
-    
+
     public var hasImage: Bool {
         return self.backgroundContent != nil
     }
-    
+
     public override var frame: CGRect {
         didSet {
             if let maskView = self.maskView {
@@ -592,13 +732,13 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
             }
         }
     }
-    
+
     public override init() {
         super.init()
-        
+
         self.clipsToBounds = true
     }
-    
+
     public func setMaskMode(_ maskMode: Bool) {
         if let currentType = self.currentType, let theme = self.theme, let essentialGraphics = self.essentialGraphics, let backgroundNode = self.backgroundNode {
             self.setType(type: currentType, theme: theme, essentialGraphics: essentialGraphics, maskMode: maskMode, backgroundNode: backgroundNode)
@@ -625,7 +765,7 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
             animation: animation
         )
     }
-        
+
     public func setType(type: ChatMessageBackgroundType, theme: ChatPresentationThemeData, essentialGraphics: PrincipalThemeEssentialGraphics, maskMode inputMaskMode: Bool, backgroundNode: WallpaperBackgroundNode?) {
         let maskMode = self.fixedMaskMode ?? inputMaskMode
 
@@ -636,10 +776,10 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
             self.theme = theme
             self.essentialGraphics = essentialGraphics
             self.backgroundNode = backgroundNode
-            
+
             if maskMode != self.currentMaskMode {
                 self.currentMaskMode = maskMode
-                
+
                 if maskMode {
                     let maskView: BubbleBackdropMaskView
                     if let current = self.maskView {
@@ -685,19 +825,19 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
                     }
                 }
             }
-            
+
             if let maskView = self.maskView {
                 maskView.image = self.overrideMask ? nil : bubbleMaskForType(type, graphics: essentialGraphics)
             }
             // WRAITH: bubble fill opacity of the bubble editor (appearance snapshot)
-            self.backgroundContent?.alpha = CGFloat(WGAppearanceSnapshot.current.bubbles?.backgroundAlpha ?? 1.0)
+            self.backgroundContent?.alpha = self.wgCurrentFillAlpha
 
             // A mask created or re-imaged just now has no bands yet.
             self.updateTearBands(animation: .None)
         }
     }
-        
-    
+
+
     public func updateFrame(_ value: CGRect, animator: ControlledTransitionAnimator, completion: @escaping () -> Void = {}) {
         if let maskView = self.maskView {
             maskView.updateFrame(CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: value.size.width, height: value.size.height)).insetBy(dx: -maskInset, dy: -maskInset), animator: animator)
@@ -709,7 +849,7 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
             completion()
         })
     }
-    
+
     public func updateFrame(_ value: CGRect, transition: ContainedViewLayoutTransition, completion: @escaping () -> Void = {}) {
         if let maskView = self.maskView {
             maskView.updateFrame(CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: value.size.width, height: value.size.height)).insetBy(dx: -maskInset, dy: -maskInset), transition: transition)

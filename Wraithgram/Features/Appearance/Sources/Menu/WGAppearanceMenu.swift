@@ -124,12 +124,12 @@ WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.incoming", sectio
 WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.incomingIntensity", section: WGAppearanceMenu.messagesBubbles, order: 770, title: { WGStrings.Appearance.Bubbles.glowIncomingIntensity }, kind: .slider(.global(WGAppearanceSettings.bubbleGlowIncomingIntensity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: glowIncomingOn))
 WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.incomingColor", section: WGAppearanceMenu.messagesBubbles, order: 780, title: { WGStrings.Appearance.Bubbles.glowIncomingColor }, kind: .action({ context in
     WGColorPicker.present(context: context, setting: WGAppearanceSettings.bubbleGlowIncomingColor, fallback: UIColor(rgb: 0x19C7FF))
-}), label: { _ in WGAppearanceMenu.colorLabel(WGAppearanceSettings.bubbleGlowIncomingColor) }, isVisible: glowIncomingOn))
+}), isVisible: glowIncomingOn, label: { _ in WGAppearanceMenu.colorLabel(WGAppearanceSettings.bubbleGlowIncomingColor) }))
 WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.outgoing", section: WGAppearanceMenu.messagesBubbles, order: 790, title: { WGStrings.Appearance.Bubbles.glowOutgoing }, kind: .toggle(.global(WGAppearanceSettings.bubbleGlowOutgoing)), isVisible: glowOn))
 WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.outgoingIntensity", section: WGAppearanceMenu.messagesBubbles, order: 800, title: { WGStrings.Appearance.Bubbles.glowOutgoingIntensity }, kind: .slider(.global(WGAppearanceSettings.bubbleGlowOutgoingIntensity), range: 0.0 ... 100.0, step: 5.0, format: WGAppearanceMenu.percent), isVisible: glowOutgoingOn))
 WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glow.outgoingColor", section: WGAppearanceMenu.messagesBubbles, order: 810, title: { WGStrings.Appearance.Bubbles.glowOutgoingColor }, kind: .action({ context in
     WGColorPicker.present(context: context, setting: WGAppearanceSettings.bubbleGlowOutgoingColor, fallback: UIColor(rgb: 0xA64DFF))
-}), label: { _ in WGAppearanceMenu.colorLabel(WGAppearanceSettings.bubbleGlowOutgoingColor) }, isVisible: glowOutgoingOn))
+}), isVisible: glowOutgoingOn, label: { _ in WGAppearanceMenu.colorLabel(WGAppearanceSettings.bubbleGlowOutgoingColor) }))
 
 // Liquid Glass.
 WGMenuRegistry.register(WGMenuRow(id: "appearance.bubbles.glass.enabled", section: WGAppearanceMenu.messagesBubbles, order: 820, title: { WGStrings.Appearance.Bubbles.glass }, kind: .toggle(.global(WGAppearanceSettings.bubbleGlassEnabled)), isVisible: editorOn))

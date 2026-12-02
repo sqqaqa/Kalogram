@@ -4,6 +4,7 @@ import AsyncDisplayKit
 import Display
 import TelegramPresentationData
 import WallpaperBackgroundNode
+import SwiftSignalKit
 import WGAppearanceSettings // WRAITH: bubble editor (fill opacity)
 
 public enum ChatMessageBackgroundMergeType: Equatable {
@@ -696,6 +697,17 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     private var theme: ChatPresentationThemeData?
     private var essentialGraphics: PrincipalThemeEssentialGraphics?
     private weak var backgroundNode: WallpaperBackgroundNode?
+
+    private var wgCurrentFillAlpha: CGFloat {
+        switch self.currentType {
+        case .incoming?:
+            return CGFloat(max(0.0, min(100.0, WGAppearanceSettings.bubbleIncomingBackgroundOpacity.value)) / 100.0)
+        case .outgoing?:
+            return CGFloat(max(0.0, min(100.0, WGAppearanceSettings.bubbleOutgoingBackgroundOpacity.value)) / 100.0)
+        default:
+            return CGFloat(WGAppearanceSnapshot.current.bubbles?.backgroundAlpha ?? 1.0)
+        }
+    }
 
     // Not a bare `UIImageView` any more: when the bubble is torn this view also carries the
     // `luminanceToAlpha` filter and the black bands. See `BubbleBackdropMaskView`.

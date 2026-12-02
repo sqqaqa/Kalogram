@@ -33,6 +33,7 @@ swift_library(
     ]),
     deps = [
         ":ChatMessageBackground",
+        "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Display:Display",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
     ],

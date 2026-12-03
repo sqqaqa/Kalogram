@@ -872,7 +872,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         super.init(rotated: rotated)
 
         self.glowSettingsDisposable.set(
-            WGAppearanceSnapshot.signal.deliverOnMainQueue().start(next: { [weak self] _ in
+            ((WGAppearanceSnapshot.signal |> deliverOn(Queue.mainQueue()))).start(next: { [weak self] _ in
                 self?.updateBubbleGlow()
             })
         )
